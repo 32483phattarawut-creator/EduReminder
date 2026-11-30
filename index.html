@@ -538,6 +538,61 @@ button {
   margin-top: 3px;
 }
 
+/* NOTIFICATION SETTINGS */
+.notification-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 18px;
+}
+
+.notification-form .form-group {
+  margin-bottom: 0;
+}
+
+.notification-form .full-width {
+  grid-column: 1 / -1;
+}
+
+.notification-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.notification-toggle input {
+  width: 19px;
+  height: 19px;
+  accent-color: var(--green);
+  cursor: pointer;
+}
+
+.notification-status {
+  margin-top: 15px;
+  padding: 11px 13px;
+  border-radius: 9px;
+  background: var(--green-light);
+  color: var(--green-dark);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.notification-status.error {
+  background: #fff0f0;
+  color: var(--red);
+}
+
+@media(max-width: 500px) {
+  .notification-form {
+    grid-template-columns: 1fr;
+  }
+
+  .notification-form .full-width {
+    grid-column: auto;
+  }
+}
+
 /* MODAL */
 .modal-backdrop {
   position: fixed;
@@ -965,6 +1020,47 @@ button {
 
     <div class="panel">
       <div class="panel-header">
+        <div>
+          <h3 class="panel-title">การแจ้งเตือนงาน</h3>
+          <div class="muted">กำหนดช่วงวันที่และเวลาที่ต้องการรับการแจ้งเตือน</div>
+        </div>
+      </div>
+
+      <label class="notification-toggle">
+        <input type="checkbox" id="notificationEnabled">
+        <span class="setting-title">เปิดใช้งานการแจ้งเตือน</span>
+      </label>
+
+      <div class="notification-form">
+        <div class="form-group">
+          <label class="form-label" for="notificationStartDate">วันที่เริ่มแจ้งเตือน</label>
+          <input class="field" type="date" id="notificationStartDate">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="notificationEndDate">วันที่หยุดแจ้งเตือน</label>
+          <input class="field" type="date" id="notificationEndDate">
+        </div>
+
+        <div class="form-group full-width">
+          <label class="form-label" for="notificationTime">เวลาที่แจ้งเตือนในทุกวัน</label>
+          <input class="field" type="time" id="notificationTime" value="08:00">
+        </div>
+      </div>
+
+      <div class="notification-status" id="notificationStatus" role="status" aria-live="polite">
+        กำลังโหลดการตั้งค่า...
+      </div>
+
+      <div style="display:flex;justify-content:flex-end;margin-top:16px">
+        <button class="btn btn-primary" type="button" id="saveNotificationButton" onclick="saveNotificationSettings()">
+          บันทึกการตั้งค่า
+        </button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
         <h3 class="panel-title">การตั้งค่าระบบ</h3>
       </div>
 
@@ -1213,8 +1309,105 @@ async function initializeApp(user) {
   document.getElementById('accountEmail').textContent = user.email || '';
   try {
     await loadTasks();
+    await loadNotificationSettings();
   } catch (error) {
-    alert('โหลดข้อมูลงานไม่สำเร็จ: ' + error.message);
+    alert('โหลดข้อมูลไม่สำเร็จ: ' + error.message);
+  }
+}
+
+/* NOTIFICATION SETTINGS */
+
+async function loadNotificationSettings() {
+  if (!currentUser) return;
+
+  const status = document.getElementById('notificationStatus');
+  status.classList.remove('error');
+  status.textContent = 'กำลังโหลดการตั้งค่า...';
+
+  const { data, error } = await supabaseClient
+    .from('notification_settings')
+    .select('enabled,start_date,end_date,notify_time,timezone')
+    .eq('user_id', currentUser.id)
+    .maybeSingle();
+
+  if (error) {
+    status.classList.add('error');
+    status.textContent = 'โหลดการตั้งค่าไม่สำเร็จ: ' + error.message;
+    throw error;
+  }
+
+  document.getElementById('notificationEnabled').checked = data?.enabled ?? false;
+  document.getElementById('notificationStartDate').value = data?.start_date || '';
+  document.getElementById('notificationEndDate').value = data?.end_date || '';
+  document.getElementById('notificationTime').value = data?.notify_time?.slice(0, 5) || '08:00';
+
+  status.textContent = data
+    ? (data.enabled
+        ? 'เปิดใช้งานการตั้งค่าแล้ว ระบบบันทึกช่วงวันและเวลาที่กำหนดไว้'
+        : 'ขณะนี้ปิดการแจ้งเตือนอยู่ การตั้งค่าของคุณยังคงถูกบันทึกไว้')
+    : 'ยังไม่มีการตั้งค่า กรุณากำหนดข้อมูลแล้วกดบันทึก';
+}
+
+async function saveNotificationSettings() {
+  if (!currentUser) {
+    alert('กรุณาเข้าสู่ระบบก่อน');
+    return;
+  }
+
+  const enabled = document.getElementById('notificationEnabled').checked;
+  const startDate = document.getElementById('notificationStartDate').value;
+  const endDate = document.getElementById('notificationEndDate').value;
+  const notifyTime = document.getElementById('notificationTime').value;
+  const status = document.getElementById('notificationStatus');
+  const button = document.getElementById('saveNotificationButton');
+
+  if (enabled && (!startDate || !endDate)) {
+    alert('กรุณาเลือกวันที่เริ่มต้นและวันที่สิ้นสุด');
+    return;
+  }
+
+  if (startDate && endDate && endDate < startDate) {
+    alert('วันที่สิ้นสุดต้องไม่อยู่ก่อนวันที่เริ่มต้น');
+    return;
+  }
+
+  if (!notifyTime) {
+    alert('กรุณาเลือกเวลาแจ้งเตือน');
+    return;
+  }
+
+  button.disabled = true;
+  button.textContent = 'กำลังบันทึก...';
+  status.classList.remove('error');
+  status.textContent = 'กำลังบันทึกการตั้งค่า...';
+
+  try {
+    const { error } = await supabaseClient
+      .from('notification_settings')
+      .upsert({
+        user_id: currentUser.id,
+        enabled,
+        start_date: startDate || null,
+        end_date: endDate || null,
+        notify_time: notifyTime,
+        timezone: 'Asia/Bangkok',
+        updated_at: new Date().toISOString()
+      }, { onConflict: 'user_id' });
+
+    if (error) throw error;
+
+    status.textContent = enabled
+      ? 'บันทึกสำเร็จ! ระบบบันทึกช่วงวันและเวลาแจ้งเตือนแล้ว'
+      : 'บันทึกสำเร็จ! ขณะนี้ปิดการแจ้งเตือนอยู่';
+
+    alert('บันทึกการตั้งค่าสำเร็จ');
+  } catch (error) {
+    status.classList.add('error');
+    status.textContent = 'บันทึกการตั้งค่าไม่สำเร็จ: ' + error.message;
+    alert('บันทึกการตั้งค่าไม่สำเร็จ: ' + error.message);
+  } finally {
+    button.disabled = false;
+    button.textContent = 'บันทึกการตั้งค่า';
   }
 }
 
