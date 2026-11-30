@@ -1059,6 +1059,34 @@ button {
       </div>
     </div>
 
+    <div class="panel" id="lineConnectionPanel">
+      <div class="panel-header">
+        <div>
+          <h3 class="panel-title">เชื่อมต่อ LINE</h3>
+          <div class="muted">เชื่อมบัญชี LINE เพื่อรับการแจ้งเตือนงานจาก EduReminder</div>
+        </div>
+      </div>
+      <div class="setting-row">
+        <div>
+          <div class="setting-title">สถานะบัญชี LINE</div>
+          <div class="setting-desc" id="lineConnectionStatus">กำลังตรวจสอบ...</div>
+        </div>
+        <span class="tag" id="lineConnectionBadge">ยังไม่เชื่อมต่อ</span>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px">
+        <button class="btn btn-primary" type="button" id="generateLineCodeButton" onclick="generateLineLinkCode()">สร้างรหัสเชื่อมต่อ LINE</button>
+        <button class="btn btn-outline" type="button" onclick="loadLineConnection()">ตรวจสอบสถานะ</button>
+      </div>
+      <div id="lineLinkCodeArea" hidden style="margin-top:16px;padding:15px;background:var(--green-light);border-radius:10px">
+        <div class="muted">รหัสเชื่อมต่อของคุณ (มีอายุ 10 นาที)</div>
+        <div id="lineLinkCode" style="font-size:24px;font-weight:800;letter-spacing:2px;margin:8px 0;color:var(--green-dark);overflow-wrap:anywhere"></div>
+        <div class="muted" id="lineLinkExpiry"></div>
+        <button class="btn btn-light" type="button" style="margin-top:10px" onclick="copyLineLinkCode()">คัดลอกรหัส</button>
+        <p class="muted" style="line-height:1.8;margin:12px 0 0">เปิด LINE Official Account ของ EduReminder แล้วส่งรหัสนี้เป็นข้อความ เพื่อเชื่อมบัญชี</p>
+      </div>
+      <div class="notification-status" id="lineConnectionMessage" role="status" aria-live="polite">ยังไม่ได้ตรวจสอบการเชื่อมต่อ</div>
+    </div>
+
     <div class="panel">
       <div class="panel-header">
         <h3 class="panel-title">การตั้งค่าระบบ</h3>
@@ -1310,8 +1338,108 @@ async function initializeApp(user) {
   try {
     await loadTasks();
     await loadNotificationSettings();
+    await loadLineConnection();
   } catch (error) {
     alert('โหลดข้อมูลไม่สำเร็จ: ' + error.message);
+  }
+}
+
+/* LINE CONNECTION */
+
+async function loadLineConnection() {
+  if (!currentUser) return;
+
+  const status = document.getElementById('lineConnectionStatus');
+  const badge = document.getElementById('lineConnectionBadge');
+  const message = document.getElementById('lineConnectionMessage');
+  status.textContent = 'กำลังตรวจสอบ...';
+  message.classList.remove('error');
+
+  const { data, error } = await supabaseClient
+    .from('line_connections')
+    .select('line_user_id,display_name,connected_at')
+    .eq('user_id', currentUser.id)
+    .maybeSingle();
+
+  if (error) {
+    status.textContent = 'ตรวจสอบไม่สำเร็จ';
+    message.classList.add('error');
+    message.textContent = 'ตรวจสอบบัญชี LINE ไม่สำเร็จ: ' + error.message;
+    return;
+  }
+
+  if (data) {
+    status.textContent = data.display_name
+      ? 'เชื่อมต่อแล้ว: ' + data.display_name
+      : 'บัญชี LINE เชื่อมต่อกับ EduReminder แล้ว';
+    badge.textContent = 'เชื่อมต่อแล้ว';
+    badge.style.background = 'var(--green-light)';
+    badge.style.color = 'var(--green-dark)';
+    message.textContent = 'บัญชี LINE ของคุณเชื่อมต่อแล้ว';
+  } else {
+    status.textContent = 'ยังไม่ได้เชื่อมต่อบัญชี LINE';
+    badge.textContent = 'ยังไม่เชื่อมต่อ';
+    badge.style.background = '#f0f1f0';
+    badge.style.color = '#747e76';
+    message.textContent = 'กดสร้างรหัสเชื่อมต่อ แล้วส่งรหัสให้ LINE Official Account ของ EduReminder';
+  }
+}
+
+async function generateLineLinkCode() {
+  if (!currentUser) {
+    alert('กรุณาเข้าสู่ระบบก่อน');
+    return;
+  }
+
+  const button = document.getElementById('generateLineCodeButton');
+  const message = document.getElementById('lineConnectionMessage');
+  const area = document.getElementById('lineLinkCodeArea');
+  button.disabled = true;
+  button.textContent = 'กำลังสร้างรหัส...';
+  message.classList.remove('error');
+  message.textContent = 'กำลังติดต่อระบบ...';
+  area.hidden = true;
+
+  try {
+    const { data, error } = await supabaseClient.functions.invoke('create-line-link-code', {
+      body: {}
+    });
+
+    if (error) {
+      let detail = error.message || 'เรียก Edge Function ไม่สำเร็จ';
+      if (error.context && typeof error.context.text === 'function') {
+        const serverText = await error.context.text();
+        if (serverText) detail += ' — ' + serverText;
+      }
+      throw new Error(detail);
+    }
+
+    if (!data?.success || !data?.code) {
+      throw new Error(data?.error || 'เซิร์ฟเวอร์ไม่ได้ส่งรหัสกลับมา');
+    }
+
+    document.getElementById('lineLinkCode').textContent = data.code;
+    document.getElementById('lineLinkExpiry').textContent =
+      'หมดอายุ: ' + new Date(data.expires_at).toLocaleString('th-TH');
+    area.hidden = false;
+    message.textContent = 'สร้างรหัสสำเร็จ กรุณาส่งรหัสนี้ไปยัง LINE Official Account ภายใน 10 นาที';
+  } catch (error) {
+    message.classList.add('error');
+    message.textContent = 'สร้างรหัสไม่สำเร็จ: ' + error.message;
+  } finally {
+    button.disabled = false;
+    button.textContent = 'สร้างรหัสเชื่อมต่อ LINE';
+  }
+}
+
+async function copyLineLinkCode() {
+  const code = document.getElementById('lineLinkCode').textContent;
+  if (!code) return;
+  try {
+    await navigator.clipboard.writeText(code);
+    document.getElementById('lineConnectionMessage').textContent = 'คัดลอกรหัสแล้ว';
+  } catch (_) {
+    alert('ไม่สามารถคัดลอกอัตโนมัติได้ กรุณาเลือกและคัดลอกรหัสด้วยตนเอง');
   }
 }
 
