@@ -2090,14 +2090,20 @@ document.getElementById('taskForm').addEventListener('submit', async event => {
   event.preventDefault();
   if (!currentUser) return;
   const id = document.getElementById('taskId').value;
-  const taskData = {
-    name: document.getElementById('taskName').value.trim(),
-    subject: document.getElementById('taskSubject').value.trim(),
-    type: document.getElementById('taskType').value,
-    date: document.getElementById('taskDate').value,
-    description: document.getElementById('taskDescription').value.trim()
-  };
-  if (!taskData.name || !taskData.date) return;
+ 
+const taskData = {
+  name: document.getElementById('taskName').value.trim(),
+  subject: document.getElementById('taskSubject').value.trim(),
+  type: document.getElementById('taskType').value,
+  date: document.getElementById('taskDate').value,
+  time: document.getElementById('taskTime').value,
+  description: document.getElementById('taskDescription').value.trim()
+};
+
+  if (!taskData.name || !taskData.date || !taskData.time) {
+  alert('กรุณากรอกชื่องาน วันที่ และเวลาครบกำหนด');
+  return;
+}
   const submitButton = event.submitter;
   if (submitButton) submitButton.disabled = true;
   try {
