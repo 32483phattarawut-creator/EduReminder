@@ -2062,18 +2062,21 @@ function openModal(id = null, presetDate = null) {
   document.getElementById('modalTitle').textContent = 'เพิ่มงานใหม่';
   document.getElementById('taskDate').value = presetDate || getLocalDateString(new Date());
 
-  if (id) {
-    const task = tasks.find(t => t.id === id);
-    if (!task) return;
 
-    document.getElementById('modalTitle').textContent = 'แก้ไขงาน';
-    document.getElementById('taskId').value = task.id;
-    document.getElementById('taskName').value = task.name;
-    document.getElementById('taskSubject').value = task.subject || '';
-    document.getElementById('taskType').value = task.type || 'homework';
-    document.getElementById('taskDate').value = task.date;
-    document.getElementById('taskDescription').value = task.description || '';
-  }
+if (id) {
+  const task = tasks.find(t => t.id === id);
+  if (!task) return;
+
+  document.getElementById('modalTitle').textContent = 'แก้ไขงาน';
+  document.getElementById('taskId').value = task.id;
+  document.getElementById('taskName').value = task.name;
+  document.getElementById('taskSubject').value = task.subject || '';
+  document.getElementById('taskType').value = task.type || 'homework';
+  document.getElementById('taskDate').value = task.date;
+  document.getElementById('taskTime').value = task.time || '23:59';
+  document.getElementById('taskDescription').value = task.description || '';
+}
+
 
   document.getElementById('taskModal').classList.add('show');
 }
