@@ -1322,11 +1322,19 @@ button {
     maxlength="50">
 </div>
 
-      <div class="form-group">
-        <label class="form-label">วันครบกำหนด *</label>
-        <input class="field" type="date" id="taskDate" required>
-      </div>
+<div class="form-group">
+  <label class="form-label" for="taskDate">วันครบกำหนด *</label>
+  <input class="field" type="date" id="taskDate" required>
+</div>
 
+<div class="form-group">
+  <label class="form-label" for="taskTime">เวลาครบกำหนด *</label>
+  <input class="field" type="time" id="taskTime" value="23:59" required>
+  <div class="muted" style="margin-top:5px">
+    เลือกเวลาที่ต้องส่งงาน โดยใช้เวลาในประเทศไทย
+  </div>
+  </div>
+      
       <div class="form-group">
         <label class="form-label">รายละเอียดเพิ่มเติม</label>
         <textarea class="field" id="taskDescription" rows="3" placeholder="รายละเอียดของงาน"></textarea>
@@ -1468,14 +1476,64 @@ async function signOutUser() {
   if (error) alert('ออกจากระบบไม่สำเร็จ: ' + error.message);
 }
 
-function dateToTimestamp(dateString) {
-  // เก็บเวลาเที่ยงตามเวลาท้องถิ่น เพื่อป้องกันวันที่เลื่อนเมื่อแสดงผล
-  return new Date(dateString + 'T12:00:00').toISOString();
+// แปลงวันที่และเวลาไทยเป็น UTC สำหรับบันทึกลง Supabase
+function dateTimeToTimestamp(dateString, timeString) {
+  if (!dateString || !timeString) {
+    throw new Error('กรุณาเลือกวันและเวลาครบกำหนด');
+  }
+
+  const [year, month, day] = dateString.split('-').map(Number);
+  const [hour, minute] = timeString.split(':').map(Number);
+
+  if (
+    !year || !month || !day ||
+    !Number.isInteger(hour) || !Number.isInteger(minute) ||
+    hour < 0 || hour > 23 || minute < 0 || minute > 59
+  ) {
+    throw new Error('วันที่หรือเวลาไม่ถูกต้อง');
+  }
+
+  // ประเทศไทยใช้ UTC+7
+  return new Date(Date.UTC(
+    year, month - 1, day, hour - 7, minute
+  )).toISOString();
 }
 
+// แปลง timestamp จาก Supabase เป็นวันที่ประเทศไทย
 function timestampToDate(value) {
   if (!value) return '';
-  return getLocalDateString(new Date(value));
+
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Bangkok',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  }).formatToParts(new Date(value));
+
+  const get = type => parts.find(part => part.type === type).value;
+
+  return `${get('year')}-${get('month')}-${get('day')}`;
+}
+
+// แปลง timestamp จาก Supabase เป็นเวลาในประเทศไทย
+function timestampToTime(value) {
+  if (!value) return '23:59';
+
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Bangkok',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23'
+  }).formatToParts(new Date(value));
+
+  const get = type => parts.find(part => part.type === type).value;
+
+  return `${get('hour')}:${get('minute')}`;
+}
+
+// รองรับไฟล์นำเข้ารูปแบบเดิมที่มีเฉพาะวันที่
+function dateToTimestamp(dateString) {
+  return dateTimeToTimestamp(dateString, '12:00');
 }
 
 const DEFAULT_SUBJECTS = [
