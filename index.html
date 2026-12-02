@@ -2056,20 +2056,8 @@ window.addEventListener('popstate', () => {
 });
 
 /* TASK MODAL */
-function openModal(id = null, presetDate = null) {
-  document.getElementById('taskForm').reset();
-  document.getElementById('taskId').value = '';
-  document.getElementById('modalTitle').textContent = 'เพิ่มงานใหม่';
-  document.getElementById('taskDate').value = presetDate || getLocalDateString(new Date());
 
-
-if (id) {
-  const task = tasks.find(t => t.id === id);
-  console.log('ข้อมูล task:', task);
-console.log('เวลาเดิม:', task?.time);
-  if (!task) return;
-
-
+/* TASK MODAL */
 function openModal(id = null, presetDate = null) {
   const form = document.getElementById('taskForm');
   const timeInput = document.getElementById('taskTime');
@@ -2094,19 +2082,12 @@ function openModal(id = null, presetDate = null) {
     document.getElementById('taskDescription').value =
       task.description || '';
 
-    // กำหนดเวลาอีกครั้งหลังจาก reset form
     const savedTime = String(task.time || '').slice(0, 5);
     timeInput.value = savedTime || '23:59';
-
-    // ตรวจสอบว่าค่าในช่องตรงกับเวลาที่บันทึกไว้
-    if (timeInput.value !== savedTime && savedTime) {
-      console.error('ไม่สามารถกำหนดเวลาได้:', savedTime);
-    }
   }
 
   document.getElementById('taskModal').classList.add('show');
 }
-
 
 function closeModal() {
   document.getElementById('taskModal').classList.remove('show');
