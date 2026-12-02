@@ -2160,7 +2160,7 @@ function taskHTML(task) {
         <div class="task-name">${escapeHTML(task.name)}</div>
         <div class="task-meta">
           <span>${escapeHTML(task.subject || 'ไม่ระบุวิชา')}</span>
-          <span>ครบกำหนด ${formatDate(task.date)}</span>
+          <span>ครบกำหนด ${formatDate(task.date)} เวลา ${escapeHTML(task.time || '23:59')} น.</span>
           <span class="tag ${typeClass(task.type)}">${typeName(task.type)}</span>
           ${task.completed ? '<span class="tag">เสร็จแล้ว</span>' : ''}
         </div>
