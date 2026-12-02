@@ -1716,6 +1716,7 @@ async function loadTasks() {
     subject: row.subjects?.name || '',
     type: row.task_type || 'homework',
     date: timestampToDate(row.due_at),
+    time: timestampToTime(row.due_at),
     description: row.description || '',
     completed: row.status === 'completed' || row.status === 'done',
     createdAt: row.created_at
