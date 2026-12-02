@@ -854,7 +854,8 @@ button {
 .dashboard-progress-track { height:10px; background:#e9eee9; border-radius:30px; overflow:hidden; margin:0 0 8px; }
 .dashboard-progress-fill { height:100%; width:0%; background:linear-gradient(90deg,#789b83,#52765e); border-radius:30px; transition:width .35s ease; }
 .dashboard-main-grid { display:grid; grid-template-columns:minmax(0,1.55fr) minmax(230px,.8fr); gap:18px; align-items:stretch; margin:18px 0 8px; }
-.dashboard-add-card { border:1px dashed #b8cbbd; background:linear-gradient(145deg,#f7faf7,#edf4ee); border-radius:16px; padding:22px; box-sizing:border-box; display:flex; flex-direction:column; justify-content:center; align-items:flex-start; align-self:stretch; min-height:0; height:100%; }
+.dashboard-main-grid > .panel { margin-bottom:0; height:100%; box-sizing:border-box; }
+.dashboard-add-card { border:1px dashed #b8cbbd; background:linear-gradient(145deg,#f7faf7,#edf4ee); border-radius:16px; padding:22px; display:flex; flex-direction:column; justify-content:center; align-items:flex-start; min-height:100%; height:100%; box-sizing:border-box; }
 .dashboard-add-icon { width:42px; height:42px; display:grid; place-items:center; border-radius:13px; background:#e1ece3; color:var(--green-dark); font-size:25px; margin-bottom:13px; }
 .dashboard-add-card h3 { margin:0 0 4px; font-size:17px; color:var(--green-dark); }
 .dashboard-add-card p { margin:0 0 16px; color:var(--muted); font-size:13px; }
@@ -862,20 +863,8 @@ button {
 @media(max-width:850px) { .dashboard-main-grid { grid-template-columns:1fr; } .dashboard-add-card { min-height:155px; } }
 @media(max-width:520px) { .dashboard-progress { grid-template-columns:1fr; gap:12px; padding:16px; } .dashboard-progress-value { font-size:26px; } }
 
-/* DASHBOARD QUICK ACTIONS + INTERACTIVE MINI CALENDAR */
-.quick-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin:16px 0; }
-.quick-action { min-height:76px; border:1px solid var(--border); border-radius:12px; background:#fff; padding:14px 16px; display:flex; flex-direction:row; justify-content:flex-start; align-items:center; gap:12px; color:var(--text); text-align:left; box-shadow:none; transition:border-color .18s,background .18s; }
-.quick-action:hover { border-color:var(--green); background:#fbfdfb; }
-.quick-action-copy { display:flex; flex-direction:column; gap:3px; }
-.quick-action strong { font-size:15px; color:var(--green-dark); }
-.quick-action span { color:var(--muted); font-size:12px; }
-.quick-action-icon { flex:0 0 36px; width:36px; height:36px; display:grid; place-items:center; border-radius:10px; background:var(--green-light); color:var(--green-dark); font-size:19px; }
-.dashboard-calendar-layout { display:grid; grid-template-columns:minmax(0,1.45fr) minmax(240px,.8fr); gap:16px; margin:18px 0 24px; }
-.dashboard-calendar .calendar-cell { min-height:65px; padding:6px; }
-.dashboard-calendar .calendar-cell.selected-cell { outline:2px solid var(--green-dark); background:#eaf1eb; }
-.dashboard-calendar .calendar-event { font-size:9px; }
-.dashboard-day-panel { min-height:100%; }
-.dashboard-day-panel .task-list { max-height:390px; overflow:auto; }
+/* DASHBOARD CLEAN LAYOUT: no duplicate shortcuts or mini calendar */
+
 .sidebar-user { display:flex; align-items:center; gap:10px; padding:12px 10px; margin:0 0 12px; background:#f7faf7; border:1px solid var(--border); border-radius:12px; }
 .sidebar-avatar { width:34px; height:34px; border-radius:50%; background:var(--green-light); color:var(--green-dark); display:grid; place-items:center; font-weight:800; }
 .sidebar-user-label { font-size:12px; color:var(--muted); }
@@ -1170,8 +1159,7 @@ button {
     </div>
   </section>
 
-
-
+  <section class="page" id="settings">
     <div class="panel">
       <div class="panel-header">
         <div>
@@ -1932,7 +1920,6 @@ function typeClass(type) {
 function showPage(page, updateUrl = true) {
   if (!pageInfo[page]) page = 'dashboard';
   updateSidebarUser();
-  if (page === 'dashboard') renderDashboardCalendar();
   document.querySelectorAll('.page').forEach(el => el.classList.remove('active'));
   document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
 
@@ -2179,7 +2166,6 @@ function renderTasks() {
 /* DASHBOARD INTERACTIVE CALENDAR */
 function changeDashboardMonth(amount) {
   dashboardMonth = new Date(dashboardMonth.getFullYear(), dashboardMonth.getMonth() + amount, 1);
-  renderDashboardCalendar();
 }
 
 function selectDashboardCalendarDate(dateString) {
@@ -2369,7 +2355,6 @@ function renderAll() {
   renderDashboard();
   renderTasks();
   renderCalendar();
-  renderDashboardCalendar();
 }
 
 document.getElementById('todayText').textContent =
