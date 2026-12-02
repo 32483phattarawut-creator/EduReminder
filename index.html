@@ -1302,15 +1302,27 @@ button {
         <div class="muted" style="margin-top:5px">หากยังไม่มีรายวิชา ให้เพิ่มในเมนูจัดการรายวิชาก่อน</div>
       </div>
 
-      <div class="form-group">
-        <label class="form-label">ประเภทงาน</label>
-        <select class="field" id="taskType">
-          <option value="homework">การบ้าน</option>
-          <option value="exam">สอบ</option>
-          <option value="project">โครงงาน</option>
-          <option value="other">อื่น ๆ</option>
-        </select>
-      </div>
+
+<div class="form-group">
+  <label class="form-label">ประเภทงาน</label>
+  <select class="field" id="taskType" onchange="toggleCustomTaskType()">
+    <option value="homework">การบ้าน</option>
+    <option value="exam">สอบ</option>
+    <option value="project">โครงงาน</option>
+    <option value="other">อื่น ๆ</option>
+  </select>
+</div>
+
+<div class="form-group" id="customTaskTypeGroup" style="display: none;">
+  <label class="form-label">ระบุประเภทงาน</label>
+  <input
+    class="field"
+    id="customTaskType"
+    placeholder="เช่น รายงาน, กิจกรรม, ใบงาน..."
+    maxlength="50"
+  >
+</div>
+>
 
       <div class="form-group">
         <label class="form-label">วันครบกำหนด *</label>
@@ -1366,6 +1378,19 @@ const pageInfo = {
   subjects: ['จัดการรายวิชา', 'เพิ่มและจัดการรายวิชาของคุณ'],
   settings: ['ตั้งค่า', 'จัดการข้อมูลและการตั้งค่าระบบ']
 };
+
+
+function toggleCustomTaskType() {
+  const taskType = document.getElementById("taskType").value;
+  const customGroup = document.getElementById("customTaskTypeGroup");
+  const customInput = document.getElementById("customTaskType");
+
+  customGroup.style.display = taskType === "other" ? "block" : "none";
+
+  if (taskType !== "other") {
+    customInput.value = "";
+  }
+}
 
 function getLocalDateString(date) {
   const y = date.getFullYear();
