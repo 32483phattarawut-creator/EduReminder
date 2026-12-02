@@ -2065,21 +2065,48 @@ function openModal(id = null, presetDate = null) {
 
 if (id) {
   const task = tasks.find(t => t.id === id);
+  console.log('ข้อมูล task:', task);
+console.log('เวลาเดิม:', task?.time);
   if (!task) return;
 
-  document.getElementById('modalTitle').textContent = 'แก้ไขงาน';
-  document.getElementById('taskId').value = task.id;
-  document.getElementById('taskName').value = task.name;
-  document.getElementById('taskSubject').value = task.subject || '';
-  document.getElementById('taskType').value = task.type || 'homework';
-  document.getElementById('taskDate').value = task.date;
-  document.getElementById('taskTime').value = task.time || '23:59';
-  document.getElementById('taskDescription').value = task.description || '';
-}
 
+function openModal(id = null, presetDate = null) {
+  const form = document.getElementById('taskForm');
+  const timeInput = document.getElementById('taskTime');
+
+  form.reset();
+
+  document.getElementById('taskId').value = '';
+  document.getElementById('modalTitle').textContent = 'เพิ่มงานใหม่';
+  document.getElementById('taskDate').value =
+    presetDate || getLocalDateString(new Date());
+
+  if (id) {
+    const task = tasks.find(t => String(t.id) === String(id));
+    if (!task) return;
+
+    document.getElementById('modalTitle').textContent = 'แก้ไขงาน';
+    document.getElementById('taskId').value = task.id;
+    document.getElementById('taskName').value = task.name || '';
+    document.getElementById('taskSubject').value = task.subject || '';
+    document.getElementById('taskType').value = task.type || 'homework';
+    document.getElementById('taskDate').value = task.date || '';
+    document.getElementById('taskDescription').value =
+      task.description || '';
+
+    // กำหนดเวลาอีกครั้งหลังจาก reset form
+    const savedTime = String(task.time || '').slice(0, 5);
+    timeInput.value = savedTime || '23:59';
+
+    // ตรวจสอบว่าค่าในช่องตรงกับเวลาที่บันทึกไว้
+    if (timeInput.value !== savedTime && savedTime) {
+      console.error('ไม่สามารถกำหนดเวลาได้:', savedTime);
+    }
+  }
 
   document.getElementById('taskModal').classList.add('show');
 }
+
 
 function closeModal() {
   document.getElementById('taskModal').classList.remove('show');
