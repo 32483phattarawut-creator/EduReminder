@@ -2108,7 +2108,7 @@ document.getElementById('taskForm').addEventListener('submit', async event => {
       title: taskData.name,
       description: taskData.description || null,
       task_type: taskData.type,
-      due_at: dateToTimestamp(taskData.date),
+      due_at: dateTimeToTimestamp(taskData.date, taskData.time),
       status: id ? (tasks.find(t => t.id === id)?.completed ? 'completed' : 'pending') : 'pending',
       updated_at: new Date().toISOString()
     };
