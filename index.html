@@ -665,6 +665,54 @@ button {
   margin-bottom: 6px;
 }
 
+  
+.password-wrapper {
+  position: relative;
+  width: 100%;
+}
+
+.password-wrapper .field {
+  width: 100%;
+  padding-right: 46px;
+}
+
+.password-toggle {
+  position: absolute;
+  top: 50%;
+  right: 14px;
+  transform: translateY(-50%);
+  width: 24px;
+  height: 24px;
+  padding: 2px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: #84978a;
+  cursor: pointer;
+  transition: color .2s ease, transform .2s ease;
+}
+
+.password-toggle:hover {
+  color: #526f5b;
+  transform: translateY(-50%) scale(1.08);
+}
+
+.password-toggle svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.password-toggle svg[hidden] {
+  display: none;
+}
+
 .form-group .field {
   width: 100%;
 }
