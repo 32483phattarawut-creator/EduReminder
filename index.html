@@ -920,6 +920,74 @@ button {
 @media(max-width:850px) { .dashboard-calendar-layout { grid-template-columns:1fr; } }
 @media(max-width:520px) { .quick-actions { grid-template-columns:1fr; gap:8px; margin:12px 0; } .quick-action { padding:12px 14px; min-height:66px; } .quick-action strong { font-size:14px; } .dashboard-calendar .calendar-cell { min-height:52px; padding:4px; } }
 
+  /* AUTH RECOVERY + WELCOME */
+.auth-forgot {
+  display: block;
+  margin: 12px auto 0;
+  padding: 4px;
+  border: 0;
+  background: transparent;
+  color: var(--green-dark);
+  font-size: 13px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.auth-reset {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.auth-reset[hidden],
+.welcome-overlay[hidden] {
+  display: none !important;
+}
+
+.welcome-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(30, 45, 34, .42);
+}
+
+.welcome-card {
+  width: min(440px, 100%);
+  padding: 34px 28px;
+  text-align: center;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  box-shadow: 0 18px 60px rgba(20, 40, 25, .18);
+}
+
+.welcome-mark {
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 16px;
+  border-radius: 20px;
+  background: var(--green-light);
+  display: grid;
+  place-items: center;
+  color: var(--green-dark);
+  font-size: 30px;
+}
+
+.welcome-card h2 {
+  margin: 0 0 8px;
+  color: var(--green-dark);
+  font-size: 25px;
+}
+
+.welcome-card p {
+  margin: 0 0 22px;
+  color: var(--muted);
+  line-height: 1.7;
+}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -984,9 +1052,58 @@ button {
       <button class="btn btn-primary" id="authSubmit" type="submit" style="width:100%">เข้าสู่ระบบ</button>
       <div class="auth-message" id="authMessage" role="status"></div>
     </form>
+    <button class="auth-forgot" type="button" id="forgotPasswordButton">
+  ลืมรหัสผ่าน?
+</button>
+
+<div class="auth-reset" id="passwordResetPanel" hidden>
+  <h2 style="font-size:18px;margin:0 0 8px">ตั้งรหัสผ่านใหม่</h2>
+  <p style="font-size:13px;color:var(--muted);margin:0 0 14px">
+    กรอกรหัสผ่านใหม่อย่างน้อย 6 ตัวอักษร
+  </p>
+
+  <form id="passwordResetForm">
+    <div class="form-group">
+      <label class="form-label" for="newPassword">รหัสผ่านใหม่</label>
+      <input class="field" id="newPassword" type="password"
+        minlength="6" required autocomplete="new-password"
+        placeholder="รหัสผ่านใหม่">
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="confirmNewPassword">
+        ยืนยันรหัสผ่านใหม่
+      </label>
+      <input class="field" id="confirmNewPassword" type="password"
+        minlength="6" required autocomplete="new-password"
+        placeholder="กรอกรหัสผ่านอีกครั้ง">
+    </div>
+
+    <button class="btn btn-primary" type="submit"
+      style="width:100%" id="passwordResetSubmit">
+      บันทึกรหัสผ่านใหม่
+    </button>
+
+    <div class="auth-message" id="passwordResetMessage" role="status"></div>
+  </form>
+</div>
     <div class="auth-switch"><span id="authSwitchText">ยังไม่มีบัญชี?</span> <button type="button" id="authSwitch">สมัครสมาชิก</button></div>
   </div>
 </section>
+  <div class="welcome-overlay" id="welcomeOverlay" hidden>
+  <div class="welcome-card">
+    <div class="welcome-mark" aria-hidden="true">✓</div>
+    <h2>Welcome to EduReminder</h2>
+    <p>
+      ยืนยันอีเมลเรียบร้อยแล้ว<br>
+      เริ่มจัดการงานและกำหนดการเรียนของคุณได้เลย
+    </p>
+    <button class="btn btn-primary" id="welcomeContinueButton"
+      type="button" style="width:100%">
+      เริ่มใช้งาน
+    </button>
+  </div>
+</div>
 
 <div class="layout" id="appLayout" hidden>
 
@@ -1529,6 +1646,10 @@ function setAuthMode(mode) {
   document.getElementById('authPassword').autocomplete = signup ? 'new-password' : 'current-password';
   document.getElementById('authSwitchText').textContent = signup ? 'มีบัญชีอยู่แล้ว?' : 'ยังไม่มีบัญชี?';
   document.getElementById('authSwitch').textContent = signup ? 'เข้าสู่ระบบ' : 'สมัครสมาชิก';
+  document.getElementById('forgotPasswordButton').hidden = signup;
+  document.getElementById('passwordResetPanel').hidden = true;
+  document.getElementById('authForm').hidden = false;
+  document.querySelector('.auth-switch').hidden = false;
   showAuthMessage('');
 }
 
@@ -1546,32 +1667,140 @@ async function handleAuthSubmit(event) {
   submit.textContent = 'กำลังดำเนินการ...';
   try {
     if (authMode === 'signup') {
-      const { data, error } = await supabaseClient.auth.signUp({
-        email, password,
-        options: { data: { display_name: displayName || email.split('@')[0] } }
-      });
-      if (error) throw error;
-      if (data.session) {
-        showAuthMessage('สมัครสมาชิกสำเร็จ กำลังเข้าสู่ระบบ...');
-      } else {
-        setAuthMode('login');
-        showAuthMessage('สมัครสมาชิกแล้ว กรุณาตรวจสอบอีเมลเพื่อยืนยันบัญชี จากนั้นกลับมาเข้าสู่ระบบ');
-      }
-    } else {
-      const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
-      if (error) throw error;
+const { data, error } = await supabaseClient.auth.signUp({
+  email,
+  password,
+  options: {
+    emailRedirectTo: window.location.origin + window.location.pathname,
+    data: {
+      display_name: displayName || email.split('@')[0],
+      edureminder_welcome_pending: true,
+      edureminder_welcome_seen: false
     }
-  } catch (error) {
-    showAuthMessage(error.message || 'เกิดข้อผิดพลาด กรุณาลองใหม่', true);
-  } finally {
-    submit.disabled = false;
-    submit.textContent = authMode === 'signup' ? 'สมัครสมาชิก' : 'เข้าสู่ระบบ';
   }
+});
+
+if (error) throw error;
+
+if (data.session) {
+  showAuthMessage('สมัครสมาชิกสำเร็จ กำลังเข้าสู่ระบบ...');
+} else {
+  setAuthMode('login');
+  showAuthMessage(
+    'สมัครสมาชิกแล้ว กรุณาตรวจสอบอีเมลเพื่อยืนยันบัญชี จากนั้นกลับมาเข้าสู่ระบบ'
+  );
 }
 
 document.getElementById('authForm').addEventListener('submit', handleAuthSubmit);
 document.getElementById('authSwitch').addEventListener('click', () => setAuthMode(authMode === 'login' ? 'signup' : 'login'));
+document.getElementById('forgotPasswordButton')
+  .addEventListener('click', async () => {
+    if (!supabaseClient) {
+      showAuthMessage('ยังไม่ได้เชื่อมต่อ Supabase', true);
+      return;
+    }
 
+    const email = document.getElementById('authEmail').value.trim();
+
+    if (!email) {
+      showAuthMessage('กรุณากรอกอีเมลก่อนกดลืมรหัสผ่าน', true);
+      return;
+    }
+
+    const button = document.getElementById('forgotPasswordButton');
+    button.disabled = true;
+
+    try {
+      const { error } =
+        await supabaseClient.auth.resetPasswordForEmail(email, {
+          redirectTo:
+            window.location.origin +
+            window.location.pathname +
+            '?reset=1'
+        });
+
+      if (error) throw error;
+
+      showAuthMessage(
+        'ส่งลิงก์ตั้งรหัสผ่านใหม่แล้ว กรุณาตรวจสอบอีเมลของคุณ'
+      );
+    } catch (error) {
+      showAuthMessage(
+        error.message || 'ส่งลิงก์ไม่สำเร็จ กรุณาลองใหม่',
+        true
+      );
+    } finally {
+      button.disabled = false;
+    }
+  });
+document.getElementById('passwordResetForm')
+  .addEventListener('submit', async (event) => {
+    event.preventDefault();
+
+    const password = document.getElementById('newPassword').value;
+    const confirmPassword =
+      document.getElementById('confirmNewPassword').value;
+    const message = document.getElementById('passwordResetMessage');
+    const button = document.getElementById('passwordResetSubmit');
+
+    if (password.length < 6) {
+      message.textContent = 'รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร';
+      message.style.color = 'var(--red)';
+      return;
+    }
+
+    if (password !== confirmPassword) {
+      message.textContent = 'รหัสผ่านทั้งสองช่องไม่ตรงกัน';
+      message.style.color = 'var(--red)';
+      return;
+    }
+
+    button.disabled = true;
+    button.textContent = 'กำลังบันทึก...';
+
+    try {
+      const { error } = await supabaseClient.auth.updateUser({
+        password
+      });
+
+      if (error) throw error;
+
+      message.textContent = 'เปลี่ยนรหัสผ่านสำเร็จแล้ว';
+      message.style.color = 'var(--green-dark)';
+
+      document.getElementById('newPassword').value = '';
+      document.getElementById('confirmNewPassword').value = '';
+    } catch (error) {
+      message.textContent =
+        error.message || 'เปลี่ยนรหัสผ่านไม่สำเร็จ';
+      message.style.color = 'var(--red)';
+    } finally {
+      button.disabled = false;
+      button.textContent = 'บันทึกรหัสผ่านใหม่';
+    }
+  });
+document.getElementById('welcomeContinueButton')
+  .addEventListener('click', async () => {
+    const button = document.getElementById('welcomeContinueButton');
+    button.disabled = true;
+
+    try {
+      const { error } = await supabaseClient.auth.updateUser({
+        data: {
+          edureminder_welcome_seen: true,
+          edureminder_welcome_pending: false
+        }
+      });
+
+      if (error) throw error;
+
+      document.getElementById('welcomeOverlay').hidden = true;
+    } catch (error) {
+      alert('บันทึกสถานะไม่สำเร็จ: ' + error.message);
+    } finally {
+      button.disabled = false;
+    }
+  });
 async function signOutUser() {
   if (!supabaseClient) return;
   const { error } = await supabaseClient.auth.signOut();
@@ -1830,20 +2059,32 @@ renderAll();
 
 async function initializeApp(user) {
   currentUser = user;
+
   document.getElementById('authScreen').hidden = true;
   document.getElementById('appLayout').hidden = false;
   document.getElementById('accountEmail').textContent = user.email || '';
+
   try {
     await loadSubjects();
     await loadTasks();
     await loadNotificationSettings();
     await loadLineConnection();
     applyDeepLink();
+
+    const metadata = user.user_metadata || {};
+    const welcome = document.getElementById('welcomeOverlay');
+
+    if (
+      user.email_confirmed_at &&
+      metadata.edureminder_welcome_pending === true &&
+      metadata.edureminder_welcome_seen !== true
+    ) {
+      welcome.hidden = false;
+    }
   } catch (error) {
     alert('โหลดข้อมูลไม่สำเร็จ: ' + error.message);
   }
 }
-
 /* LINE CONNECTION */
 
 async function loadLineConnection() {
@@ -2052,22 +2293,47 @@ async function initializeAuth() {
   if (!supabaseClient) {
     document.getElementById('authScreen').hidden = false;
     document.getElementById('appLayout').hidden = true;
-    showAuthMessage('กรุณาใส่ Publishable Key ในตัวแปร SUPABASE_PUBLISHABLE_KEY ก่อนใช้งาน', true);
+
+    showAuthMessage(
+      'กรุณาใส่ Publishable Key ในตัวแปร SUPABASE_PUBLISHABLE_KEY ก่อนใช้งาน',
+      true
+    );
     return;
   }
-  const { data: { session } } = await supabaseClient.auth.getSession();
-  if (session?.user) await initializeApp(session.user);
-  else {
+
+  const { data: { session } } =
+    await supabaseClient.auth.getSession();
+
+  if (session?.user) {
+    await initializeApp(session.user);
+  } else {
     document.getElementById('authScreen').hidden = false;
     document.getElementById('appLayout').hidden = true;
   }
-  supabaseClient.auth.onAuthStateChange(async (_event, sessionNow) => {
-    if (sessionNow?.user) await initializeApp(sessionNow.user);
-    else {
+
+  supabaseClient.auth.onAuthStateChange((event, sessionNow) => {
+    if (event === 'PASSWORD_RECOVERY') {
+      document.getElementById('authScreen').hidden = false;
+      document.getElementById('appLayout').hidden = true;
+
+      document.getElementById('authForm').hidden = true;
+      document.querySelector('.auth-switch').hidden = true;
+      document.getElementById('forgotPasswordButton').hidden = true;
+      document.getElementById('passwordResetPanel').hidden = false;
+
+      return;
+    }
+
+    if (sessionNow?.user) {
+      initializeApp(sessionNow.user);
+    } else {
       currentUser = null;
       tasks = [];
+
       document.getElementById('appLayout').hidden = true;
       document.getElementById('authScreen').hidden = false;
+      document.getElementById('welcomeOverlay').hidden = true;
+
       renderAll();
     }
   });
