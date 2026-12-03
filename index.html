@@ -1440,6 +1440,26 @@ const supabaseClient = supabaseReady
   ? window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY)
   : null;
 
+const togglePassword = document.getElementById('toggleAuthPassword');
+
+togglePassword.addEventListener('click', function () {
+  const password = document.getElementById('authPassword');
+  const eye = document.getElementById('eyeIcon');
+  const eyeOff = document.getElementById('eyeOffIcon');
+
+  const show = password.type === 'password';
+
+  password.type = show ? 'text' : 'password';
+  eye.hidden = show;
+  eyeOff.hidden = !show;
+
+  this.setAttribute('aria-pressed', String(show));
+  this.setAttribute(
+    'aria-label',
+    show ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'
+  );
+});
+
 let currentUser = null;
 let tasks = [];
 let subjects = [];
