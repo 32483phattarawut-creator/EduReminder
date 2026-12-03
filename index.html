@@ -1905,6 +1905,15 @@ async function generateLineLinkCode() {
       body: {}
     });
 
+    const {
+  data: { session },
+  error: sessionError
+} = await supabaseClient.auth.getSession();
+
+console.log('Session exists:', !!session);
+console.log('Session error:', sessionError?.message);
+console.log('User exists:', !!session?.user);
+console.log('Access token exists:', !!session?.access_token);
     if (error) {
       let detail = error.message || 'เรียก Edge Function ไม่สำเร็จ';
       if (error.context && typeof error.context.text === 'function') {
