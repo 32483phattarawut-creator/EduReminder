@@ -2077,7 +2077,8 @@ async function initializeApp(user) {
     await loadTasks();
     await loadNotificationSettings();
     await loadLineConnection();
-    async function disconnectLineAccount() {
+  
+async function disconnectLineAccount() {
   if (!currentUser) return;
 
   if (!confirm('ต้องการยกเลิกการเชื่อมต่อ LINE ใช่หรือไม่?')) {
@@ -2089,19 +2090,17 @@ async function initializeApp(user) {
   button.textContent = 'กำลังยกเลิก...';
 
   try {
-const { data, error } = await supabaseClient
-  .from('line_connections')
-  .delete()
-  .eq('user_id', currentUser.id)
-  .select('user_id');
-
-if (error) throw error;
-
-if (!data || data.length === 0) {
-  throw new Error('ไม่พบข้อมูลที่ลบได้ กรุณาตรวจสอบสิทธิ์ DELETE');
-}}
+    const { data, error } = await supabaseClient
+      .from('line_connections')
+      .delete()
+      .eq('user_id', currentUser.id)
+      .select('user_id');
 
     if (error) throw error;
+
+    if (!data || data.length === 0) {
+      throw new Error('ไม่พบข้อมูลที่ลบได้ กรุณาตรวจสอบสิทธิ์ DELETE');
+    }
 
     document.getElementById('lineLinkCodeArea').hidden = true;
     document.getElementById('lineConnectionMessage').textContent =
@@ -2111,29 +2110,12 @@ if (!data || data.length === 0) {
 
   } catch (error) {
     alert('ยกเลิกการเชื่อมต่อไม่สำเร็จ: ' + error.message);
+
   } finally {
     button.disabled = false;
     button.textContent = 'ยกเลิกการเชื่อมต่อ LINE';
   }
 }
-    applyDeepLink();
-
-    const metadata = user.user_metadata || {};
-    const welcome = document.getElementById('welcomeOverlay');
-
-    if (
-      user.email_confirmed_at &&
-      metadata.edureminder_welcome_pending === true &&
-      metadata.edureminder_welcome_seen !== true
-    ) {
-      welcome.hidden = false;
-    }
-  } catch (error) {
-    alert('โหลดข้อมูลไม่สำเร็จ: ' + error.message);
-  }
-}
-/* LINE CONNECTION */
-
 async function loadLineConnection() {
   if (!currentUser) return;
 
