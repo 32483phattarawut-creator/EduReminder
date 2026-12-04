@@ -2077,8 +2077,14 @@ async function initializeApp(user) {
     await loadTasks();
     await loadNotificationSettings();
     await loadLineConnection();
-    async function disconnectLineAccount() {
+    
+async function disconnectLineAccount() {
   if (!currentUser) return;
+
+  const resultBox = document.getElementById('lineConnectionMessage');
+
+  resultBox.textContent =
+    'กำลังตรวจสอบบัญชี... User ID: ' + currentUser.id;
 
   if (!confirm('ต้องการยกเลิกการเชื่อมต่อ LINE ใช่หรือไม่?')) {
     return;
@@ -2086,46 +2092,35 @@ async function initializeApp(user) {
 
   const button = document.getElementById('disconnectLineButton');
   button.disabled = true;
-  button.textContent = 'กำลังยกเลิก...';
 
   try {
-    const { error } = await supabaseClient
+    const { data, error } = await supabaseClient
       .from('line_connections')
       .delete()
-      .eq('user_id', currentUser.id);
+      .eq('user_id', currentUser.id)
+      .select('user_id');
 
     if (error) throw error;
 
-    document.getElementById('lineLinkCodeArea').hidden = true;
-    document.getElementById('lineConnectionMessage').textContent =
-      'ยกเลิกการเชื่อมต่อ LINE แล้ว';
+    if (!data || data.length === 0) {
+      resultBox.textContent =
+        'ลบไม่สำเร็จ: ไม่พบแถวที่ลบได้ | User ID: ' + currentUser.id;
+      return;
+    }
+
+    resultBox.textContent =
+      'ลบสำเร็จ จำนวน ' + data.length + ' รายการ';
 
     await loadLineConnection();
 
   } catch (error) {
-    alert('ยกเลิกการเชื่อมต่อไม่สำเร็จ: ' + error.message);
+    resultBox.textContent =
+      'เกิดข้อผิดพลาด: ' + error.message;
   } finally {
     button.disabled = false;
-    button.textContent = 'ยกเลิกการเชื่อมต่อ LINE';
   }
 }
-    applyDeepLink();
 
-    const metadata = user.user_metadata || {};
-    const welcome = document.getElementById('welcomeOverlay');
-
-    if (
-      user.email_confirmed_at &&
-      metadata.edureminder_welcome_pending === true &&
-      metadata.edureminder_welcome_seen !== true
-    ) {
-      welcome.hidden = false;
-    }
-  } catch (error) {
-    alert('โหลดข้อมูลไม่สำเร็จ: ' + error.message);
-  }
-}
-/* LINE CONNECTION */
 
 
 async function loadLineConnection() {
