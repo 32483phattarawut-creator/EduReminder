@@ -2089,10 +2089,19 @@ async function initializeApp(user) {
   button.textContent = 'กำลังยกเลิก...';
 
   try {
-    const { error } = await supabaseClient
-      .from('line_connections')
-      .delete()
-      .eq('user_id', currentUser.id);
+const { data, error } = await supabaseClient
+  .from('line_connections')
+  .delete()
+  .eq('user_id', currentUser.id)
+  .select('user_id');
+
+if (error) throw error;
+
+if (!data || data.length === 0) {
+  throw new Error(
+    'ไม่พบข้อมูลที่ลบได้ กรุณาตรวจสอบสิทธิ์ DELETE ใน Supabase'
+  );
+}
 
     if (error) throw error;
 
