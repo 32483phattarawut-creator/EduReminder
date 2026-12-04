@@ -1408,18 +1408,31 @@ button {
 
       <div class="divider" style="border-top:1px solid var(--border);margin:20px 0"></div>
 
-      <form id="profilePasswordForm">
-        <div class="form-group">
-          <label class="form-label" for="profileNewPassword">รหัสผ่านใหม่</label>
-          <input class="field" id="profileNewPassword" type="password" minlength="6" autocomplete="new-password" required placeholder="อย่างน้อย 6 ตัวอักษร">
-        </div>
-        <div class="form-group">
-          <label class="form-label" for="profileConfirmPassword">ยืนยันรหัสผ่านใหม่</label>
-          <input class="field" id="profileConfirmPassword" type="password" minlength="6" autocomplete="new-password" required placeholder="กรอกรหัสผ่านอีกครั้ง">
-        </div>
-        <button class="btn btn-outline" type="submit" id="changePasswordButton">เปลี่ยนรหัสผ่าน</button>
-        <div class="muted" id="profilePasswordMessage" role="status" style="margin-top:9px"></div>
-      </form>
+      <div id="passwordChangeSection">
+        <button class="btn btn-outline" type="button" id="startPasswordChangeButton">แก้ไขรหัสผ่าน</button>
+        <div class="muted" id="profilePasswordMessage" role="status" aria-live="polite" style="margin-top:9px"></div>
+
+        <form id="passwordOtpForm" hidden style="margin-top:16px">
+          <div class="form-group">
+            <label class="form-label" for="passwordOtp">รหัสยืนยัน 6 หลัก</label>
+            <input class="field" id="passwordOtp" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required placeholder="กรอกรหัสที่ส่งไปยังอีเมล">
+          </div>
+          <button class="btn btn-primary" type="submit" id="verifyPasswordOtpButton">ยืนยันรหัส</button>
+          <button class="btn btn-outline" type="button" id="resendPasswordOtpButton" style="margin-left:8px">ส่งรหัสอีกครั้ง</button>
+        </form>
+
+        <form id="profilePasswordForm" hidden style="margin-top:16px">
+          <div class="form-group">
+            <label class="form-label" for="profileNewPassword">รหัสผ่านใหม่</label>
+            <input class="field" id="profileNewPassword" type="password" minlength="6" autocomplete="new-password" required placeholder="อย่างน้อย 6 ตัวอักษร">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="profileConfirmPassword">ยืนยันรหัสผ่านใหม่</label>
+            <input class="field" id="profileConfirmPassword" type="password" minlength="6" autocomplete="new-password" required placeholder="กรอกรหัสผ่านอีกครั้ง">
+          </div>
+          <button class="btn btn-primary" type="submit" id="changePasswordButton">บันทึกรหัสผ่านใหม่</button>
+        </form>
+      </div>
     </div>
   </section>
 
@@ -1937,9 +1950,84 @@ document.getElementById('profileEmailForm').addEventListener('submit', async eve
   }
 });
 
+let passwordOtpVerified = false;
+
+document.getElementById('startPasswordChangeButton').addEventListener('click', async () => {
+  if (!currentUser || !currentUser.email) return;
+  const button = document.getElementById('startPasswordChangeButton');
+  const message = document.getElementById('profilePasswordMessage');
+  button.disabled = true;
+  message.textContent = 'กำลังส่งรหัสยืนยันไปยังอีเมล...';
+  try {
+    const { error } = await supabaseClient.auth.resetPasswordForEmail(currentUser.email);
+    if (error) throw error;
+    passwordOtpVerified = false;
+    document.getElementById('passwordOtpForm').hidden = false;
+    document.getElementById('profilePasswordForm').hidden = true;
+    message.textContent = 'ส่งรหัสยืนยัน 6 หลักไปที่ ' + currentUser.email + ' แล้ว กรุณาตรวจสอบกล่องจดหมายและจดหมายขยะ';
+  } catch (error) {
+    message.textContent = 'ส่งรหัสยืนยันไม่สำเร็จ: ' + error.message;
+  } finally {
+    button.disabled = false;
+  }
+});
+
+document.getElementById('resendPasswordOtpButton').addEventListener('click', async () => {
+  if (!currentUser || !currentUser.email) return;
+  const button = document.getElementById('resendPasswordOtpButton');
+  const message = document.getElementById('profilePasswordMessage');
+  button.disabled = true;
+  message.textContent = 'กำลังส่งรหัสใหม่...';
+  try {
+    const { error } = await supabaseClient.auth.resetPasswordForEmail(currentUser.email);
+    if (error) throw error;
+    document.getElementById('passwordOtp').value = '';
+    message.textContent = 'ส่งรหัสใหม่แล้ว กรุณาใช้รหัสล่าสุดที่ได้รับทางอีเมล';
+  } catch (error) {
+    message.textContent = 'ส่งรหัสใหม่ไม่สำเร็จ: ' + error.message;
+  } finally {
+    button.disabled = false;
+  }
+});
+
+document.getElementById('passwordOtpForm').addEventListener('submit', async event => {
+  event.preventDefault();
+  const email = currentUser?.email;
+  const token = document.getElementById('passwordOtp').value.trim();
+  const button = document.getElementById('verifyPasswordOtpButton');
+  const message = document.getElementById('profilePasswordMessage');
+  if (!email || !/^[0-9]{6}$/.test(token)) {
+    message.textContent = 'กรุณากรอกรหัสยืนยันตัวเลข 6 หลัก';
+    return;
+  }
+  button.disabled = true;
+  message.textContent = 'กำลังตรวจสอบรหัส...';
+  try {
+    const { data, error } = await supabaseClient.auth.verifyOtp({
+      email,
+      token,
+      type: 'recovery'
+    });
+    if (error) throw error;
+    if (!data.session) throw new Error('ยืนยันรหัสแล้วแต่ไม่พบเซสชัน กรุณาลองส่งรหัสใหม่');
+    currentUser = data.user || currentUser;
+    passwordOtpVerified = true;
+    document.getElementById('passwordOtpForm').hidden = true;
+    document.getElementById('profilePasswordForm').hidden = false;
+    message.textContent = 'ยืนยันตัวตนสำเร็จแล้ว ตั้งรหัสผ่านใหม่ได้เลย';
+  } catch (error) {
+    message.textContent = 'รหัสไม่ถูกต้องหรือหมดอายุ: ' + error.message;
+  } finally {
+    button.disabled = false;
+  }
+});
+
 document.getElementById('profilePasswordForm').addEventListener('submit', async event => {
   event.preventDefault();
-  if (!currentUser) return;
+  if (!currentUser || !passwordOtpVerified) {
+    document.getElementById('profilePasswordMessage').textContent = 'กรุณายืนยันรหัสจากอีเมลก่อน';
+    return;
+  }
   const password = document.getElementById('profileNewPassword').value;
   const confirmPassword = document.getElementById('profileConfirmPassword').value;
   const button = document.getElementById('changePasswordButton');
@@ -1951,11 +2039,15 @@ document.getElementById('profilePasswordForm').addEventListener('submit', async 
     return;
   }
   button.disabled = true;
-  message.textContent = 'กำลังเปลี่ยนรหัสผ่าน...';
+  message.textContent = 'กำลังบันทึกรหัสผ่านใหม่...';
   try {
     const { error } = await supabaseClient.auth.updateUser({ password });
     if (error) throw error;
     document.getElementById('profilePasswordForm').reset();
+    document.getElementById('profilePasswordForm').hidden = true;
+    document.getElementById('passwordOtpForm').hidden = true;
+    document.getElementById('startPasswordChangeButton').hidden = false;
+    passwordOtpVerified = false;
     message.textContent = 'เปลี่ยนรหัสผ่านสำเร็จแล้ว';
   } catch (error) {
     message.textContent = 'เปลี่ยนรหัสผ่านไม่สำเร็จ: ' + error.message;
