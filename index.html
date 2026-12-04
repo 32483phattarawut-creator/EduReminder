@@ -2127,25 +2127,29 @@ async function initializeApp(user) {
 }
 /* LINE CONNECTION */
 
+
 async function loadLineConnection() {
   if (!currentUser) return;
 
   const status = document.getElementById('lineConnectionStatus');
   const badge = document.getElementById('lineConnectionBadge');
   const message = document.getElementById('lineConnectionMessage');
+  const generateButton = document.getElementById('generateLineCodeButton');
+  const disconnectButton = document.getElementById('disconnectLineButton');
+  const area = document.getElementById('lineLinkCodeArea');
+
   status.textContent = 'กำลังตรวจสอบ...';
-  message.classList.remove('error');
 
   const { data, error } = await supabaseClient
     .from('line_connections')
-    .select('line_user_id,display_name,connected_at')
+    .select('line_user_id, display_name, connected_at')
     .eq('user_id', currentUser.id)
     .maybeSingle();
 
   if (error) {
     status.textContent = 'ตรวจสอบไม่สำเร็จ';
+    message.textContent = error.message;
     message.classList.add('error');
-    message.textContent = 'ตรวจสอบบัญชี LINE ไม่สำเร็จ: ' + error.message;
     return;
   }
 
@@ -2153,26 +2157,56 @@ async function loadLineConnection() {
     status.textContent = data.display_name
       ? 'เชื่อมต่อแล้ว: ' + data.display_name
       : 'บัญชี LINE เชื่อมต่อกับ EduReminder แล้ว';
+
     badge.textContent = 'เชื่อมต่อแล้ว';
     badge.style.background = 'var(--green-light)';
     badge.style.color = 'var(--green-dark)';
+
     message.textContent = 'บัญชี LINE ของคุณเชื่อมต่อแล้ว';
+
+    generateButton.disabled = true;
+    generateButton.hidden = true;
+    disconnectButton.hidden = false;
+    area.hidden = true;
+
   } else {
     status.textContent = 'ยังไม่ได้เชื่อมต่อบัญชี LINE';
+
     badge.textContent = 'ยังไม่เชื่อมต่อ';
     badge.style.background = '#f0f1f0';
     badge.style.color = '#747e76';
-    message.textContent = 'กดสร้างรหัสเชื่อมต่อ แล้วส่งรหัสให้ LINE Official Account ของ EduReminder';
-    document.getElementById('disconnectLineButton').hidden = true;
+
+    message.textContent = 'คุณสามารถสร้างรหัสเพื่อเชื่อมต่อ LINE ได้';
+
+    generateButton.disabled = false;
+    generateButton.hidden = false;
+    disconnectButton.hidden = true;
+    area.hidden = true;
   }
 }
+
 
 async function generateLineLinkCode() {
   if (!currentUser) {
     alert('กรุณาเข้าสู่ระบบก่อน');
     return;
   }
+  const { data: connection, error: checkError } = await supabaseClient
+  .from('line_connections')
+  .select('user_id')
+  .eq('user_id', currentUser.id)
+  .maybeSingle();
 
+if (checkError) {
+  alert('ตรวจสอบสถานะ LINE ไม่สำเร็จ: ' + checkError.message);
+  return;
+}
+
+if (connection) {
+  alert('บัญชี LINE เชื่อมต่ออยู่แล้ว กรุณายกเลิกการเชื่อมต่อก่อน');
+  await loadLineConnection();
+  return;
+}
   const button = document.getElementById('generateLineCodeButton');
   const message = document.getElementById('lineConnectionMessage');
   const area = document.getElementById('lineLinkCodeArea');
@@ -2242,7 +2276,7 @@ async function loadNotificationSettings() {
   const status = document.getElementById('notificationStatus');
   status.classList.remove('error');
   status.textContent = 'กำลังโหลดการตั้งค่า...';
-
+  console.log('Current user ID:', currentUser.id);
   const { data, error } = await supabaseClient
     .from('notification_settings')
     .select('enabled,start_date,end_date,notify_time,timezone')
