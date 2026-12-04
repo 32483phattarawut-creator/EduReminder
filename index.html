@@ -1417,6 +1417,15 @@ button {
       <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px">
         <button class="btn btn-primary" type="button" id="generateLineCodeButton" onclick="generateLineLinkCode()">สร้างรหัสเชื่อมต่อ LINE</button>
         <button class="btn btn-outline" type="button" onclick="loadLineConnection()">ตรวจสอบสถานะ</button>
+        <button
+  class="btn btn-outline"
+  type="button"
+  id="disconnectLineButton"
+  onclick="disconnectLineAccount()"
+  hidden
+>
+  ยกเลิกการเชื่อมต่อ LINE
+</button>
       </div>
       <div id="lineLinkCodeArea" hidden style="margin-top:16px;padding:15px;background:var(--green-light);border-radius:10px">
         <div class="muted">รหัสเชื่อมต่อของคุณ (มีอายุ 10 นาที)</div>
@@ -2068,6 +2077,38 @@ async function initializeApp(user) {
     await loadTasks();
     await loadNotificationSettings();
     await loadLineConnection();
+    async function disconnectLineAccount() {
+  if (!currentUser) return;
+
+  if (!confirm('ต้องการยกเลิกการเชื่อมต่อ LINE ใช่หรือไม่?')) {
+    return;
+  }
+
+  const button = document.getElementById('disconnectLineButton');
+  button.disabled = true;
+  button.textContent = 'กำลังยกเลิก...';
+
+  try {
+    const { error } = await supabaseClient
+      .from('line_connections')
+      .delete()
+      .eq('user_id', currentUser.id);
+
+    if (error) throw error;
+
+    document.getElementById('lineLinkCodeArea').hidden = true;
+    document.getElementById('lineConnectionMessage').textContent =
+      'ยกเลิกการเชื่อมต่อ LINE แล้ว';
+
+    await loadLineConnection();
+
+  } catch (error) {
+    alert('ยกเลิกการเชื่อมต่อไม่สำเร็จ: ' + error.message);
+  } finally {
+    button.disabled = false;
+    button.textContent = 'ยกเลิกการเชื่อมต่อ LINE';
+  }
+}
     applyDeepLink();
 
     const metadata = user.user_metadata || {};
@@ -2122,6 +2163,7 @@ async function loadLineConnection() {
     badge.style.background = '#f0f1f0';
     badge.style.color = '#747e76';
     message.textContent = 'กดสร้างรหัสเชื่อมต่อ แล้วส่งรหัสให้ LINE Official Account ของ EduReminder';
+    document.getElementById('disconnectLineButton').hidden = true;
   }
 }
 
