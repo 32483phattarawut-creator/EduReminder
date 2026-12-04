@@ -1962,6 +1962,7 @@ document.getElementById('startPasswordChangeButton').addEventListener('click', a
     const { error } = await supabaseClient.auth.resetPasswordForEmail(currentUser.email);
     if (error) throw error;
     passwordOtpVerified = false;
+    document.getElementById('startPasswordChangeButton').hidden = true;
     document.getElementById('passwordOtpForm').hidden = false;
     document.getElementById('profilePasswordForm').hidden = true;
     message.textContent = 'ส่งรหัสยืนยัน 6 หลักไปที่ ' + currentUser.email + ' แล้ว กรุณาตรวจสอบกล่องจดหมายและจดหมายขยะ';
@@ -2013,6 +2014,7 @@ document.getElementById('passwordOtpForm').addEventListener('submit', async even
     currentUser = data.user || currentUser;
     passwordOtpVerified = true;
     document.getElementById('passwordOtpForm').hidden = true;
+    document.getElementById('startPasswordChangeButton').hidden = true;
     document.getElementById('profilePasswordForm').hidden = false;
     message.textContent = 'ยืนยันตัวตนสำเร็จแล้ว ตั้งรหัสผ่านใหม่ได้เลย';
   } catch (error) {
