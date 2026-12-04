@@ -2098,8 +2098,10 @@ const { data, error } = await supabaseClient
 if (error) throw error;
 
 if (!data || data.length === 0) {
-  throw new Error('ไม่พบข้อมูลที่ลบได้ กรุณาตรวจสอบสิทธิ์ DELETE');
-}}
+  throw new Error(
+    'ไม่พบข้อมูลที่ลบได้ กรุณาตรวจสอบสิทธิ์ DELETE ใน Supabase'
+  );
+}
 
     if (error) throw error;
 
