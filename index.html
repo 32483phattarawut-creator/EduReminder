@@ -2288,6 +2288,7 @@ async function saveNotificationSettings() {
   }
 }
 
+
 async function initializeAuth() {
   if (!supabaseClient) {
     document.getElementById('authScreen').hidden = false;
@@ -2300,31 +2301,24 @@ async function initializeAuth() {
     return;
   }
 
-  const { data: { session } } =
-    await supabaseClient.auth.getSession();
-
-  if (session?.user) {
-    await initializeApp(session.user);
-  } else {
+  function showPasswordRecovery() {
     document.getElementById('authScreen').hidden = false;
     document.getElementById('appLayout').hidden = true;
+    document.getElementById('authForm').hidden = true;
+    document.querySelector('.auth-switch').hidden = true;
+    document.getElementById('forgotPasswordButton').hidden = true;
+    document.getElementById('passwordResetPanel').hidden = false;
   }
 
+  // ลงทะเบียน Listener ก่อนตรวจสอบ Session
   supabaseClient.auth.onAuthStateChange((event, sessionNow) => {
     if (event === 'PASSWORD_RECOVERY') {
-      document.getElementById('authScreen').hidden = false;
-      document.getElementById('appLayout').hidden = true;
-
-      document.getElementById('authForm').hidden = true;
-      document.querySelector('.auth-switch').hidden = true;
-      document.getElementById('forgotPasswordButton').hidden = true;
-      document.getElementById('passwordResetPanel').hidden = false;
-
+      showPasswordRecovery();
       return;
     }
 
     if (sessionNow?.user) {
-      initializeApp(sessionNow.user);
+      setTimeout(() => initializeApp(sessionNow.user), 0);
     } else {
       currentUser = null;
       tasks = [];
@@ -2336,7 +2330,37 @@ async function initializeAuth() {
       renderAll();
     }
   });
+
+  // ตรวจสอบว่าเป็นลิงก์รีเซ็ตรหัสผ่านหรือไม่
+  const params = new URLSearchParams(window.location.search);
+  const hashParams = new URLSearchParams(
+    window.location.hash.replace(/^#/, '')
+  );
+
+  if (
+    params.get('type') === 'recovery' ||
+    hashParams.get('type') === 'recovery'
+  ) {
+    showPasswordRecovery();
+    return;
+  }
+
+  const { data: { session }, error } =
+    await supabaseClient.auth.getSession();
+
+  if (error) {
+    showAuthMessage(error.message, true);
+    return;
+  }
+
+  if (session?.user) {
+    await initializeApp(session.user);
+  } else {
+    document.getElementById('authScreen').hidden = false;
+    document.getElementById('appLayout').hidden = true;
+  }
 }
+
 
 function escapeHTML(value) {
   return String(value ?? '').replace(/[&<>"']/g, char => ({
