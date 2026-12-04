@@ -6,6 +6,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>EduReminder | Student Planner</title>
 
+<link rel="icon" type="image/png" href="./logo.png">
+<link rel="apple-touch-icon" href="./logo.png">
+
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
@@ -1359,6 +1362,60 @@ button {
   </section>
 
   <section class="page" id="settings">
+
+    <div class="panel" id="accountProfilePanel">
+      <div class="panel-header">
+        <div>
+          <h3 class="panel-title">บัญชีผู้ใช้</h3>
+          <div class="muted">จัดการชื่อ อีเมล และรหัสผ่านของบัญชี EduReminder</div>
+        </div>
+      </div>
+
+      <div class="setting-row">
+        <div>
+          <div class="setting-title">อีเมลปัจจุบัน</div>
+          <div class="setting-desc account-email" id="profileCurrentEmail">-</div>
+          <div class="setting-desc" id="profileEmailStatus">กำลังตรวจสอบสถานะ...</div>
+        </div>
+      </div>
+
+      <form id="profileNameForm" style="margin-top:18px">
+        <div class="form-group">
+          <label class="form-label" for="profileDisplayName">ชื่อที่แสดง</label>
+          <input class="field" id="profileDisplayName" maxlength="80" required placeholder="ชื่อที่ต้องการให้แสดง">
+        </div>
+        <button class="btn btn-primary" type="submit" id="saveProfileNameButton">บันทึกชื่อ</button>
+        <div class="muted" id="profileNameMessage" role="status" style="margin-top:9px"></div>
+      </form>
+
+      <div class="divider" style="border-top:1px solid var(--border);margin:20px 0"></div>
+
+      <form id="profileEmailForm">
+        <div class="form-group">
+          <label class="form-label" for="profileNewEmail">เปลี่ยนอีเมล</label>
+          <input class="field" id="profileNewEmail" type="email" autocomplete="email" required placeholder="กรอกอีเมลใหม่">
+        </div>
+        <button class="btn btn-outline" type="submit" id="changeEmailButton">ส่งคำขอเปลี่ยนอีเมล</button>
+        <div class="muted" id="profileEmailMessage" role="status" aria-live="polite" style="margin-top:9px;line-height:1.7">
+          ระบบจะส่งลิงก์ยืนยันไปยังอีเมลใหม่ และจะเปลี่ยนเมื่อยืนยันสำเร็จ
+        </div>
+      </form>
+
+      <div class="divider" style="border-top:1px solid var(--border);margin:20px 0"></div>
+
+      <form id="profilePasswordForm">
+        <div class="form-group">
+          <label class="form-label" for="profileNewPassword">รหัสผ่านใหม่</label>
+          <input class="field" id="profileNewPassword" type="password" minlength="6" autocomplete="new-password" required placeholder="อย่างน้อย 6 ตัวอักษร">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="profileConfirmPassword">ยืนยันรหัสผ่านใหม่</label>
+          <input class="field" id="profileConfirmPassword" type="password" minlength="6" autocomplete="new-password" required placeholder="กรอกรหัสผ่านอีกครั้ง">
+        </div>
+        <button class="btn btn-outline" type="submit" id="changePasswordButton">เปลี่ยนรหัสผ่าน</button>
+        <div class="muted" id="profilePasswordMessage" role="status" style="margin-top:9px"></div>
+      </form>
+    </div>
     <div class="panel">
       <div class="panel-header">
         <div>
@@ -1817,6 +1874,86 @@ document.getElementById('welcomeContinueButton')
     }
   });
 
+
+/* USER ACCOUNT */
+document.getElementById('profileNameForm').addEventListener('submit', async event => {
+  event.preventDefault();
+  if (!currentUser) return;
+  const name = document.getElementById('profileDisplayName').value.trim();
+  const button = document.getElementById('saveProfileNameButton');
+  const message = document.getElementById('profileNameMessage');
+  if (!name) { message.textContent = 'กรุณากรอกชื่อที่ต้องการแสดง'; return; }
+  button.disabled = true;
+  message.textContent = 'กำลังบันทึก...';
+  try {
+    const { data, error } = await supabaseClient.auth.updateUser({
+      data: { ...currentUser.user_metadata, display_name: name }
+    });
+    if (error) throw error;
+    currentUser = data.user;
+    updateSidebarUser();
+    message.textContent = 'บันทึกชื่อเรียบร้อยแล้ว';
+  } catch (error) {
+    message.textContent = 'บันทึกชื่อไม่สำเร็จ: ' + error.message;
+  } finally {
+    button.disabled = false;
+  }
+});
+
+document.getElementById('profileEmailForm').addEventListener('submit', async event => {
+  event.preventDefault();
+  if (!currentUser) return;
+  const email = document.getElementById('profileNewEmail').value.trim();
+  const button = document.getElementById('changeEmailButton');
+  const message = document.getElementById('profileEmailMessage');
+  if (!email || email.toLowerCase() === (currentUser.email || '').toLowerCase()) {
+    message.textContent = 'กรุณากรอกอีเมลใหม่ที่ไม่ใช่อีเมลปัจจุบัน';
+    return;
+  }
+  button.disabled = true;
+  message.textContent = 'กำลังส่งคำขอ...';
+  try {
+    const { error } = await supabaseClient.auth.updateUser(
+      { email },
+      { emailRedirectTo: window.location.origin + window.location.pathname }
+    );
+    if (error) throw error;
+    message.textContent = 'ส่งคำขอแล้ว กรุณาเปิดอีเมลใหม่และกดลิงก์ยืนยันก่อน อีเมลบัญชีจะเปลี่ยนหลังยืนยันสำเร็จ';
+    document.getElementById('profileNewEmail').value = '';
+  } catch (error) {
+    message.textContent = 'ส่งคำขอเปลี่ยนอีเมลไม่สำเร็จ: ' + error.message;
+  } finally {
+    button.disabled = false;
+  }
+});
+
+document.getElementById('profilePasswordForm').addEventListener('submit', async event => {
+  event.preventDefault();
+  if (!currentUser) return;
+  const password = document.getElementById('profileNewPassword').value;
+  const confirmPassword = document.getElementById('profileConfirmPassword').value;
+  const button = document.getElementById('changePasswordButton');
+  const message = document.getElementById('profilePasswordMessage');
+  if (password.length < 6 || password !== confirmPassword) {
+    message.textContent = password.length < 6
+      ? 'รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร'
+      : 'รหัสผ่านทั้งสองช่องไม่ตรงกัน';
+    return;
+  }
+  button.disabled = true;
+  message.textContent = 'กำลังเปลี่ยนรหัสผ่าน...';
+  try {
+    const { error } = await supabaseClient.auth.updateUser({ password });
+    if (error) throw error;
+    document.getElementById('profilePasswordForm').reset();
+    message.textContent = 'เปลี่ยนรหัสผ่านสำเร็จแล้ว';
+  } catch (error) {
+    message.textContent = 'เปลี่ยนรหัสผ่านไม่สำเร็จ: ' + error.message;
+  } finally {
+    button.disabled = false;
+  }
+});
+
 async function signOutUser() {
   if (!supabaseClient) return;
   const { error } = await supabaseClient.auth.signOut();
@@ -2079,6 +2216,14 @@ async function initializeApp(user) {
   document.getElementById('authScreen').hidden = true;
   document.getElementById('appLayout').hidden = false;
   document.getElementById('accountEmail').textContent = user.email || '';
+  const profileEmail = document.getElementById('profileCurrentEmail');
+  const profileName = document.getElementById('profileDisplayName');
+  const profileStatus = document.getElementById('profileEmailStatus');
+  if (profileEmail) profileEmail.textContent = user.email || '-';
+  if (profileName) profileName.value = user.user_metadata?.display_name || '';
+  if (profileStatus) profileStatus.textContent = user.email_confirmed_at
+    ? 'ยืนยันอีเมลแล้ว'
+    : 'ยังไม่ได้ยืนยันอีเมล';
 
   try {
     await loadSubjects();
