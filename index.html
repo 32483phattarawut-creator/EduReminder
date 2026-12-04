@@ -783,6 +783,10 @@ button {
     height: 21px;
   }
 
+  .sidebar-user { justify-content:center; padding:9px 4px; margin-bottom:12px; }
+  .sidebar-user > div:last-child { display:none; }
+  .sidebar-avatar { width:36px; height:36px; flex-shrink:0; }
+
   .main {
     margin-left: 68px;
     width: calc(100% - 68px);
@@ -916,7 +920,9 @@ button {
 
 /* DASHBOARD CLEAN LAYOUT: no duplicate shortcuts or mini calendar */
 
-.sidebar-user { display:flex; align-items:center; gap:10px; padding:12px 10px; margin:0 0 12px; background:#f7faf7; border:1px solid var(--border); border-radius:12px; }
+.sidebar-user { display:flex; align-items:center; gap:10px; width:100%; padding:12px 10px; margin:0 0 12px; background:#f7faf7; border:1px solid var(--border); border-radius:12px; color:var(--text); text-align:left; font:inherit; cursor:pointer; transition:background .2s,border-color .2s; }
+.sidebar-user:hover, .sidebar-user:focus-visible { background:var(--green-light); border-color:#cbdacb; outline:none; }
+.sidebar-user:focus-visible { box-shadow:0 0 0 3px rgba(120,155,131,.2); }
 .sidebar-avatar { width:34px; height:34px; border-radius:50%; background:var(--green-light); color:var(--green-dark); display:grid; place-items:center; font-weight:800; }
 .sidebar-user-label { font-size:12px; color:var(--muted); }
 .sidebar-user-name { font-size:13px; font-weight:700; overflow-wrap:anywhere; }
@@ -1120,13 +1126,13 @@ button {
     </div>
   </div>
 
-  <div class="sidebar-user">
+  <button class="sidebar-user" id="sidebarUserButton" type="button" onclick="showPage('account')" aria-label="เปิดบัญชีผู้ใช้" title="บัญชีผู้ใช้">
     <div class="sidebar-avatar" id="sidebarAvatar">U</div>
     <div style="min-width:0">
       <div class="sidebar-user-name" id="sidebarUserName">ผู้ใช้งาน</div>
-      <div class="sidebar-user-label">บัญชี EduReminder</div>
+      <div class="sidebar-user-label">บัญชีผู้ใช้</div>
     </div>
-  </div>
+  </button>
 
   <div class="menu-label">เมนูหลัก</div>
 
@@ -1361,8 +1367,7 @@ button {
     </div>
   </section>
 
-  <section class="page" id="settings">
-
+  <section class="page" id="account">
     <div class="panel" id="accountProfilePanel">
       <div class="panel-header">
         <div>
@@ -1416,6 +1421,10 @@ button {
         <div class="muted" id="profilePasswordMessage" role="status" style="margin-top:9px"></div>
       </form>
     </div>
+  </section>
+
+  <section class="page" id="settings">
+
     <div class="panel">
       <div class="panel-header">
         <div>
@@ -1668,7 +1677,8 @@ const pageInfo = {
   tasks: ['งานทั้งหมด', 'จัดการการบ้าน งาน และการสอบ'],
   calendar: ['ปฏิทิน', 'ตรวจสอบกำหนดการของคุณ'],
   subjects: ['จัดการรายวิชา', 'เพิ่มและจัดการรายวิชาของคุณ'],
-  settings: ['ตั้งค่า', 'จัดการข้อมูลและการตั้งค่าระบบ']
+  account: ['บัญชีผู้ใช้', 'จัดการชื่อ อีเมล และรหัสผ่านของบัญชีคุณ'],
+  settings: ['ตั้งค่า', 'จัดการการแจ้งเตือนและระบบ']
 };
 
 
@@ -2691,7 +2701,7 @@ document.querySelectorAll('.nav-btn').forEach(btn => {
 function applyDeepLink() {
   const params = new URLSearchParams(window.location.search);
   const requestedPage = params.get('page') || 'dashboard';
-  const allowedPages = ['dashboard', 'tasks', 'calendar', 'subjects', 'settings'];
+  const allowedPages = ['dashboard', 'tasks', 'calendar', 'subjects', 'account', 'settings'];
   const page = allowedPages.includes(requestedPage) ? requestedPage : 'dashboard';
   showPage(page, false);
 
