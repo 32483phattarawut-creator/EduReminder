@@ -1591,6 +1591,7 @@ let tasks = [];
 let subjects = [];
 let editingSubjectId = null;
 let authMode = 'login';
+let isPasswordRecovery = false;
 let currentMonth = new Date();
 let selectedDate = getLocalDateString(new Date());
 let dashboardMonth = new Date();
@@ -1776,8 +1777,15 @@ document.getElementById('passwordResetForm')
       const { error } = await supabaseClient.auth.updateUser({ password });
       if (error) throw error;
 
-      message.textContent = 'เปลี่ยนรหัสผ่านสำเร็จแล้ว';
+      message.textContent = 'เปลี่ยนรหัสผ่านสำเร็จแล้ว กำลังกลับไปหน้าเข้าสู่ระบบ...';
       message.style.color = 'var(--green-dark)';
+
+      // ออกจาก Recovery Session แล้วกลับไปหน้าเข้าสู่ระบบ
+      await supabaseClient.auth.signOut();
+      isPasswordRecovery = false;
+      history.replaceState({}, document.title, window.location.pathname);
+      setAuthMode('login');
+      showAuthMessage('เปลี่ยนรหัสผ่านสำเร็จแล้ว กรุณาเข้าสู่ระบบด้วยรหัสผ่านใหม่');
     } catch (error) {
       message.textContent = error.message || 'เปลี่ยนรหัสผ่านไม่สำเร็จ';
       message.style.color = 'var(--red)';
@@ -2381,16 +2389,42 @@ async function initializeAuth() {
   function showPasswordRecovery() {
     document.getElementById('authScreen').hidden = false;
     document.getElementById('appLayout').hidden = true;
+    document.getElementById('welcomeOverlay').hidden = true;
     document.getElementById('authForm').hidden = true;
     document.querySelector('.auth-switch').hidden = true;
     document.getElementById('forgotPasswordButton').hidden = true;
     document.getElementById('passwordResetPanel').hidden = false;
   }
 
+  // ตรวจสอบ URL ก่อน เพื่อป้องกันไม่ให้ Session พาไปหน้าหลักระหว่างรีเซ็ตรหัสผ่าน
+  const params = new URLSearchParams(window.location.search);
+  const hashParams = new URLSearchParams(
+    window.location.hash.replace(/^#/, '')
+  );
+
+  isPasswordRecovery =
+    params.get('reset') === '1' ||
+    params.get('type') === 'recovery' ||
+    hashParams.get('type') === 'recovery';
+
+  if (isPasswordRecovery) {
+    showPasswordRecovery();
+  }
+
   // ลงทะเบียน Listener ก่อนตรวจสอบ Session
   supabaseClient.auth.onAuthStateChange((event, sessionNow) => {
     if (event === 'PASSWORD_RECOVERY') {
+      isPasswordRecovery = true;
       showPasswordRecovery();
+      return;
+    }
+
+    // ระหว่างรีเซ็ตรหัสผ่าน ห้าม Auth event อื่นพาไปหน้าหลัก
+    if (isPasswordRecovery) {
+      if (event === 'SIGNED_OUT') {
+        currentUser = null;
+        tasks = [];
+      }
       return;
     }
 
@@ -2408,25 +2442,23 @@ async function initializeAuth() {
     }
   });
 
-  // ตรวจสอบว่าเป็นลิงก์รีเซ็ตรหัสผ่านหรือไม่
-  const params = new URLSearchParams(window.location.search);
-  const hashParams = new URLSearchParams(
-    window.location.hash.replace(/^#/, '')
-  );
-
-  if (
-    params.get('type') === 'recovery' ||
-    hashParams.get('type') === 'recovery'
-  ) {
-    showPasswordRecovery();
-    return;
-  }
-
   const { data: { session }, error } =
     await supabaseClient.auth.getSession();
 
   if (error) {
     showAuthMessage(error.message, true);
+    return;
+  }
+
+  if (isPasswordRecovery) {
+    showPasswordRecovery();
+    if (!session?.user) {
+      const message = document.getElementById('passwordResetMessage');
+      if (message) {
+        message.textContent = 'ลิงก์อาจหมดอายุหรือไม่ถูกต้อง กรุณาขอลิงก์ใหม่อีกครั้ง';
+        message.style.color = 'var(--red)';
+      }
+    }
     return;
   }
 
