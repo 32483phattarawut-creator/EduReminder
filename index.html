@@ -2077,38 +2077,6 @@ async function initializeApp(user) {
     await loadTasks();
     await loadNotificationSettings();
     await loadLineConnection();
-    async function disconnectLineAccount() {
-  if (!currentUser) return;
-
-  if (!confirm('ต้องการยกเลิกการเชื่อมต่อ LINE ใช่หรือไม่?')) {
-    return;
-  }
-
-  const button = document.getElementById('disconnectLineButton');
-  button.disabled = true;
-  button.textContent = 'กำลังยกเลิก...';
-
-  try {
-    const { error } = await supabaseClient
-      .from('line_connections')
-      .delete()
-      .eq('user_id', currentUser.id);
-
-    if (error) throw error;
-
-    document.getElementById('lineLinkCodeArea').hidden = true;
-    document.getElementById('lineConnectionMessage').textContent =
-      'ยกเลิกการเชื่อมต่อ LINE แล้ว';
-
-    await loadLineConnection();
-
-  } catch (error) {
-    alert('ยกเลิกการเชื่อมต่อไม่สำเร็จ: ' + error.message);
-  } finally {
-    button.disabled = false;
-    button.textContent = 'ยกเลิกการเชื่อมต่อ LINE';
-  }
-}
     applyDeepLink();
 
     const metadata = user.user_metadata || {};
@@ -2125,6 +2093,40 @@ async function initializeApp(user) {
     alert('โหลดข้อมูลไม่สำเร็จ: ' + error.message);
   }
 }
+
+async function disconnectLineAccount() {
+  if (!currentUser) return;
+
+  if (!confirm('ต้องการยกเลิกการเชื่อมต่อ LINE ใช่หรือไม่?')) {
+return;
+  }
+
+  const button = document.getElementById('disconnectLineButton');
+  button.disabled = true;
+  button.textContent = 'กำลังยกเลิก...';
+
+  try {
+const { error } = await supabaseClient
+  .from('line_connections')
+  .delete()
+  .eq('user_id', currentUser.id);
+
+if (error) throw error;
+
+document.getElementById('lineLinkCodeArea').hidden = true;
+document.getElementById('lineConnectionMessage').textContent =
+  'ยกเลิกการเชื่อมต่อ LINE แล้ว';
+
+await loadLineConnection();
+
+  } catch (error) {
+alert('ยกเลิกการเชื่อมต่อไม่สำเร็จ: ' + error.message);
+  } finally {
+button.disabled = false;
+button.textContent = 'ยกเลิกการเชื่อมต่อ LINE';
+  }
+}
+
 /* LINE CONNECTION */
 
 
