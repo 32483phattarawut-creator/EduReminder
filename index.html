@@ -1653,53 +1653,72 @@ function setAuthMode(mode) {
   showAuthMessage('');
 }
 
+
 async function handleAuthSubmit(event) {
   event.preventDefault();
+
   if (!supabaseClient) {
-    showAuthMessage('ยังไม่ได้ใส่ Publishable Key ในไฟล์ index.html', true);
+    showAuthMessage('ยังไม่ได้เชื่อมต่อ Supabase', true);
     return;
   }
+
   const email = document.getElementById('authEmail').value.trim();
   const password = document.getElementById('authPassword').value;
   const displayName = document.getElementById('authDisplayName').value.trim();
   const submit = document.getElementById('authSubmit');
+
   submit.disabled = true;
   submit.textContent = 'กำลังดำเนินการ...';
+
   try {
     if (authMode === 'signup') {
-const { data, error } = await supabaseClient.auth.signUp({
-  email,
-  password,
-  options: {
-    emailRedirectTo: window.location.origin + window.location.pathname,
-    data: {
-      display_name: displayName || email.split('@')[0],
-      edureminder_welcome_pending: true,
-      edureminder_welcome_seen: false
+      const { data, error } = await supabaseClient.auth.signUp({
+        email,
+        password,
+        options: {
+          emailRedirectTo: window.location.origin + window.location.pathname,
+          data: {
+            display_name: displayName || email.split('@')[0],
+            edureminder_welcome_pending: true,
+            edureminder_welcome_seen: false
+          }
+        }
+      });
+
+      if (error) throw error;
+
+      if (data.session) {
+        showAuthMessage('สมัครสมาชิกสำเร็จ กำลังเข้าสู่ระบบ...');
+      } else {
+        setAuthMode('login');
+        showAuthMessage('สมัครสมาชิกแล้ว กรุณาตรวจสอบอีเมลเพื่อยืนยันบัญชี');
+      }
+    } else {
+      const { error } = await supabaseClient.auth.signInWithPassword({
+        email,
+        password
+      });
+
+      if (error) throw error;
     }
+  } catch (error) {
+    showAuthMessage(error.message || 'เกิดข้อผิดพลาด กรุณาลองใหม่', true);
+  } finally {
+    submit.disabled = false;
+    submit.textContent = authMode === 'signup' ? 'สมัครสมาชิก' : 'เข้าสู่ระบบ';
   }
-});
-
-if (error) throw error;
-
-if (data.session) {
-  showAuthMessage('สมัครสมาชิกสำเร็จ กำลังเข้าสู่ระบบ...');
-} else {
-  setAuthMode('login');
-  showAuthMessage(
-    'สมัครสมาชิกแล้ว กรุณาตรวจสอบอีเมลเพื่อยืนยันบัญชี จากนั้นกลับมาเข้าสู่ระบบ'
-  );
 }
 
-document.getElementById('authForm').addEventListener('submit', handleAuthSubmit);
-document.getElementById('authSwitch').addEventListener('click', () => setAuthMode(authMode === 'login' ? 'signup' : 'login'));
+document.getElementById('authForm')
+  .addEventListener('submit', handleAuthSubmit);
+
+document.getElementById('authSwitch')
+  .addEventListener('click', () => {
+    setAuthMode(authMode === 'login' ? 'signup' : 'login');
+  });
+
 document.getElementById('forgotPasswordButton')
   .addEventListener('click', async () => {
-    if (!supabaseClient) {
-      showAuthMessage('ยังไม่ได้เชื่อมต่อ Supabase', true);
-      return;
-    }
-
     const email = document.getElementById('authEmail').value.trim();
 
     if (!email) {
@@ -1711,74 +1730,53 @@ document.getElementById('forgotPasswordButton')
     button.disabled = true;
 
     try {
-      const { error } =
-        await supabaseClient.auth.resetPasswordForEmail(email, {
-          redirectTo:
-            window.location.origin +
-            window.location.pathname +
-            '?reset=1'
-        });
+      const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
+        redirectTo: window.location.origin + window.location.pathname + '?reset=1'
+      });
 
       if (error) throw error;
 
-      showAuthMessage(
-        'ส่งลิงก์ตั้งรหัสผ่านใหม่แล้ว กรุณาตรวจสอบอีเมลของคุณ'
-      );
+      showAuthMessage('ส่งลิงก์ตั้งรหัสผ่านใหม่แล้ว กรุณาตรวจสอบอีเมล');
     } catch (error) {
-      showAuthMessage(
-        error.message || 'ส่งลิงก์ไม่สำเร็จ กรุณาลองใหม่',
-        true
-      );
+      showAuthMessage(error.message || 'ส่งลิงก์ไม่สำเร็จ', true);
     } finally {
       button.disabled = false;
     }
   });
+
 document.getElementById('passwordResetForm')
   .addEventListener('submit', async (event) => {
     event.preventDefault();
 
     const password = document.getElementById('newPassword').value;
-    const confirmPassword =
-      document.getElementById('confirmNewPassword').value;
+    const confirmPassword = document.getElementById('confirmNewPassword').value;
     const message = document.getElementById('passwordResetMessage');
     const button = document.getElementById('passwordResetSubmit');
 
-    if (password.length < 6) {
-      message.textContent = 'รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร';
-      message.style.color = 'var(--red)';
-      return;
-    }
-
-    if (password !== confirmPassword) {
-      message.textContent = 'รหัสผ่านทั้งสองช่องไม่ตรงกัน';
+    if (password.length < 6 || password !== confirmPassword) {
+      message.textContent = password.length < 6
+        ? 'รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร'
+        : 'รหัสผ่านทั้งสองช่องไม่ตรงกัน';
       message.style.color = 'var(--red)';
       return;
     }
 
     button.disabled = true;
-    button.textContent = 'กำลังบันทึก...';
 
     try {
-      const { error } = await supabaseClient.auth.updateUser({
-        password
-      });
-
+      const { error } = await supabaseClient.auth.updateUser({ password });
       if (error) throw error;
 
       message.textContent = 'เปลี่ยนรหัสผ่านสำเร็จแล้ว';
       message.style.color = 'var(--green-dark)';
-
-      document.getElementById('newPassword').value = '';
-      document.getElementById('confirmNewPassword').value = '';
     } catch (error) {
-      message.textContent =
-        error.message || 'เปลี่ยนรหัสผ่านไม่สำเร็จ';
+      message.textContent = error.message || 'เปลี่ยนรหัสผ่านไม่สำเร็จ';
       message.style.color = 'var(--red)';
     } finally {
       button.disabled = false;
-      button.textContent = 'บันทึกรหัสผ่านใหม่';
     }
   });
+
 document.getElementById('welcomeContinueButton')
   .addEventListener('click', async () => {
     const button = document.getElementById('welcomeContinueButton');
@@ -1801,6 +1799,7 @@ document.getElementById('welcomeContinueButton')
       button.disabled = false;
     }
   });
+
 async function signOutUser() {
   if (!supabaseClient) return;
   const { error } = await supabaseClient.auth.signOut();
