@@ -1,24 +1,31 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <defs>
-    <linearGradient id="left" x1="0" y1="0" x2="1" y2="1">
+    <linearGradient id="bookL" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#19b99a"/><stop offset="1" stop-color="#006b5b"/>
     </linearGradient>
-    <linearGradient id="right" x1="0" y1="0" x2="1" y2="1">
+    <linearGradient id="bookR" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#a5e86b"/><stop offset="1" stop-color="#13a984"/>
     </linearGradient>
-    <linearGradient id="edge" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#16b99a"/><stop offset="1" stop-color="#006c5b"/>
+    <linearGradient id="bell" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#b5ee70"/><stop offset="1" stop-color="#28bd91"/>
     </linearGradient>
   </defs>
-  <!-- left cover and page -->
-  <path d="M54 111 Q54 94 72 94 H126 Q174 94 226 135 L256 160 V427 Q202 377 137 359 L76 345 Q54 340 54 317 Z" fill="url(#left)"/>
-  <path d="M79 123 H125 Q174 123 231 171 V394 Q178 355 126 342 L93 334 Q79 330 79 313 Z" fill="#087e70" opacity=".55"/>
-  <!-- right cover and page -->
-  <path d="M458 111 Q458 94 440 94 H386 Q338 94 286 135 L256 160 V427 Q310 377 375 359 L436 345 Q458 340 458 317 Z" fill="url(#right)"/>
-  <path d="M433 123 H387 Q338 123 281 171 V394 Q334 355 386 342 L419 334 Q433 330 433 313 Z" fill="#79d968" opacity=".5"/>
-  <!-- central page fold -->
-  <path d="M256 160 V427" fill="none" stroke="#eaffdf" stroke-width="9" stroke-linecap="round" opacity=".9"/>
-  <!-- lower open-book pages -->
-  <path d="M65 324 Q151 334 256 426 Q361 334 447 324" fill="none" stroke="#f5fff2" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M83 348 Q169 359 256 443 Q343 359 429 348" fill="none" stroke="url(#edge)" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- open book -->
+  <path d="M48 132 Q48 112 69 112 H117 Q178 112 238 160 L256 176 V426 Q193 372 125 359 L70 347 Q48 342 48 320 Z" fill="url(#bookL)"/>
+  <path d="M464 132 Q464 112 443 112 H395 Q334 112 274 160 L256 176 V426 Q319 372 387 359 L442 347 Q464 342 464 320 Z" fill="url(#bookR)"/>
+  <path d="M75 142 H116 Q174 142 230 188 V387 Q178 352 125 340 L91 332 Q75 328 75 310 Z" fill="#087e70" opacity=".45"/>
+  <path d="M437 142 H396 Q338 142 282 188 V387 Q334 352 387 340 L421 332 Q437 328 437 310 Z" fill="#76d86a" opacity=".42"/>
+  <path d="M256 176 V426" fill="none" stroke="#eaffdf" stroke-width="9" stroke-linecap="round"/>
+  <path d="M59 322 Q154 334 256 426 Q358 334 453 322" fill="none" stroke="#f4fff0" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M78 348 Q166 360 256 443 Q346 360 434 348" fill="none" stroke="#087b68" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- notification rays -->
+  <g fill="none" stroke="#36b98e" stroke-width="10" stroke-linecap="round">
+    <path d="M256 35 V58"/><path d="M216 49 L229 66"/><path d="M296 49 L283 66"/>
+  </g>
+  <!-- bell -->
+  <path d="M181 254 Q181 231 199 216 L210 206 Q214 151 256 145 Q298 151 302 206 L313 216 Q331 231 331 254 L331 286 Q331 303 348 319 Q357 328 349 339 Q344 346 332 346 H180 Q168 346 163 339 Q155 328 164 319 Q181 303 181 286 Z"
+        fill="url(#bell)" stroke="#f4fff0" stroke-width="13" stroke-linejoin="round"/>
+  <path d="M235 347 Q238 370 256 370 Q274 370 277 347" fill="none" stroke="#f4fff0" stroke-width="12" stroke-linecap="round"/>
+  <!-- check mark -->
+  <path d="M217 254 L246 282 L301 215" fill="none" stroke="#ffffff" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
