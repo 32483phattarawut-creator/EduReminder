@@ -1138,35 +1138,36 @@ button {
 @media(max-width:520px){.gif-picker-results{grid-template-columns:repeat(2,minmax(0,1fr))}.group-chat-composer .field{flex:1 1 100%}.group-gif-button{flex:1}}
 
 
-/* GIF picker: fixed-ratio grid cells prevent cards from overlapping; scroll inside results */
+/* GIF picker: four-column grid with isolated cells and internal scrolling */
+#gifPickerBackdrop .gif-picker{
+  min-height:0;
+}
 #gifPickerBackdrop .gif-picker-results{
   display:grid!important;
-  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  grid-template-columns:repeat(4,minmax(0,1fr))!important;
+  grid-auto-flow:row!important;
   grid-auto-rows:auto!important;
   align-content:start!important;
   align-items:start!important;
-  gap:10px!important;
+  gap:9px!important;
   padding:0 18px 18px!important;
   overflow-x:hidden!important;
   overflow-y:auto!important;
   min-height:0!important;
-  position:relative!important;
-  flex:1 1 0!important;
-  height:0!important;
-  max-height:calc(88vh - 150px)!important;
+  flex:1 1 auto!important;
+  height:auto!important;
+  max-height:none!important;
   overscroll-behavior:contain!important;
 }
 #gifPickerBackdrop .gif-picker-results > .gif-result{
   display:block!important;
   position:relative!important;
   float:none!important;
-  inset:auto!important;
   transform:none!important;
   width:100%!important;
   min-width:0!important;
   max-width:100%!important;
   height:auto!important;
-  min-height:0!important;
   aspect-ratio:1 / 1!important;
   margin:0!important;
   padding:0!important;
@@ -1198,6 +1199,11 @@ button {
   width:100%!important;
   position:static!important;
   transform:none!important;
+}
+@media(max-width:520px){
+  #gifPickerBackdrop .gif-picker-results{
+    grid-template-columns:repeat(4,minmax(0,1fr))!important;
+  }
 }
 .group-chat-read-status{display:block!important;margin-top:7px!important;color:var(--green-dark)!important;font-size:10px!important;text-align:right}
 @media(max-width:520px){
