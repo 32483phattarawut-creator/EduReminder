@@ -1149,7 +1149,7 @@ button {
   min-height:0!important;
   position:relative!important;
 }
-#gifPickerBackdrop .gif-picker-results{max-height:calc(88vh - 150px);overscroll-behavior:contain}
+#gifPickerBackdrop .gif-picker-results{flex:1 1 auto;height:0;min-height:0;max-height:calc(88vh - 150px);overscroll-behavior:contain}
 #gifPickerBackdrop .gif-load-more{display:block;width:100%;padding:12px 8px;text-align:center;color:var(--muted);font-size:12px;column-span:all}
 #gifPickerBackdrop .gif-result img{display:block!important;width:100%!important;height:auto!important;max-height:none!important;object-fit:contain!important}
 .group-chat-read-status{display:block!important;margin-top:7px!important;color:var(--green-dark)!important;font-size:10px!important;text-align:right}
@@ -3244,6 +3244,8 @@ async function enableDeviceNotifications(){
 let activeStudyGroupId = null;
 let studyGroups = [];
 let activeStudyGroupChannel = null;
+let groupMessageReadObserver = null;
+const pendingGroupReadIds = new Set();
 
 function subscribeToActiveStudyGroup(groupId) {
   if (activeStudyGroupChannel) {
@@ -3464,25 +3466,6 @@ async function loadActiveGroupContent() {
     const chatMessages = messagesResult.data || [];
     const messageIds = chatMessages.map(message => message.id);
     const incomingIds = chatMessages.filter(message => message.sender_id !== currentUser.id).map(message => message.id);
-    if (incomingIds.length) {
-      const { data: myReadRows, error: myReadError } = await supabaseClient
-        .from('study_group_message_reads')
-        .select('message_id')
-        .eq('group_id', groupId)
-        .eq('user_id', currentUser.id)
-        .in('message_id', incomingIds);
-      if (myReadError) throw myReadError;
-      const alreadyRead = new Set((myReadRows || []).map(row => row.message_id));
-      const unreadRows = incomingIds.filter(id => !alreadyRead.has(id)).map(message_id => ({
-        message_id, group_id: groupId, user_id: currentUser.id
-      }));
-      if (unreadRows.length) {
-        const { error: markReadError } = await supabaseClient
-          .from('study_group_message_reads')
-          .upsert(unreadRows, { onConflict: 'message_id,user_id', ignoreDuplicates: true });
-        if (markReadError) throw markReadError;
-      }
-    }
     let readCounts = new Map();
     if (messageIds.length) {
       const { data: readRows, error: readCountsError } = await supabaseClient
@@ -3496,6 +3479,29 @@ async function loadActiveGroupContent() {
         return counts;
       }, new Map());
     }
+    if (groupMessageReadObserver) groupMessageReadObserver.disconnect();
+    if (incomingIds.length && 'IntersectionObserver' in window) {
+      const visibleUnreadIds = new Set(incomingIds.filter(id => !readCounts.has(id)));
+      groupMessageReadObserver = new IntersectionObserver(async entries => {
+        const newlySeen = entries
+          .filter(entry => entry.isIntersecting && entry.intersectionRatio >= 0.6)
+          .map(entry => entry.target.dataset.messageId)
+          .filter(id => id && visibleUnreadIds.has(id) && !pendingGroupReadIds.has(id));
+        if (!newlySeen.length) return;
+        newlySeen.forEach(id => {
+          pendingGroupReadIds.add(id);
+          visibleUnreadIds.delete(id);
+        });
+        const { error: markReadError } = await supabaseClient
+          .from('study_group_message_reads')
+          .upsert(newlySeen.map(message_id => ({ message_id, group_id: groupId, user_id: currentUser.id })), {
+            onConflict: 'message_id,user_id',
+            ignoreDuplicates: true
+          });
+        newlySeen.forEach(id => pendingGroupReadIds.delete(id));
+        if (markReadError) console.error('Mark group message as read failed:', markReadError);
+      }, { root: chat, threshold: 0.6 });
+    }
     chat.innerHTML = chatMessages.map(message => {
       const gifUrl = getGroupMessageGifUrl(message.body);
       const content = gifUrl
@@ -3504,12 +3510,17 @@ async function loadActiveGroupContent() {
       const readStatus = message.sender_id === currentUser.id
         ? `<small class="group-chat-read-status">อ่านแล้ว ${readCounts.get(message.id) || 0} คน</small>`
         : '';
-      return `<div class="group-chat-message ${message.sender_id === currentUser.id ? 'mine' : ''}">
+      return `<div class="group-chat-message ${message.sender_id === currentUser.id ? 'mine' : ''}" data-message-id="${message.id}">
         <small>${escapeHTML(message.sender_name)} · ${new Date(message.created_at).toLocaleString('th-TH')}</small>
         ${content}
         ${readStatus}
       </div>`;
     }).join('') || '<div class="empty">ยังไม่มีข้อความ เริ่มทักทายเพื่อนในกลุ่มได้เลย</div>';
+    if (groupMessageReadObserver) {
+      chat.querySelectorAll('.group-chat-message:not(.mine)').forEach(messageEl => {
+        if (!readCounts.has(messageEl.dataset.messageId)) groupMessageReadObserver.observe(messageEl);
+      });
+    }
     chat.scrollTop = chat.scrollHeight;
   } catch (error) {
     showGroupsMessage('โหลดข้อมูลกลุ่มไม่สำเร็จ: ' + error.message, true);
