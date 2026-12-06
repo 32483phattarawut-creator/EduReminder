@@ -3792,20 +3792,42 @@ document.getElementById('gifPickerBackdrop').addEventListener('click', event => 
 });
 
 async function createStudyGroupInvite() {
-  if (!activeStudyGroupId || !currentUser) return;
-  const { data, error } = await supabaseClient.rpc('create_study_group_invite', {
-    p_group_id: activeStudyGroupId, p_expires_in_days: 7, p_max_uses: 25
-  });
-  if (error) { showGroupsMessage('สร้างลิงก์เชิญไม่สำเร็จ: ' + error.message, true); return; }
-  const inviteUrl = new URL(window.location.href);
-  inviteUrl.search = '';
-  inviteUrl.hash = '';
-  inviteUrl.searchParams.set('invite', data);
+  if (!activeStudyGroupId || !currentUser) {
+    alert('กรุณาเปิดกลุ่มเรียนก่อนสร้างลิงก์เชิญ');
+    return;
+  }
+  const button = document.getElementById('createGroupInviteButton');
+  if (button) { button.disabled = true; button.textContent = 'กำลังสร้างลิงก์...'; }
   try {
-    await navigator.clipboard.writeText(inviteUrl.toString());
-    showGroupsMessage('คัดลอกลิงก์เชิญแล้ว · ใช้ได้ 7 วัน หรือ 25 ครั้ง');
-  } catch (_) {
-    window.prompt('คัดลอกลิงก์เชิญนี้', inviteUrl.toString());
+    const { data, error } = await supabaseClient.rpc('create_study_group_invite', {
+      p_group_id: activeStudyGroupId, p_expires_in_days: 7, p_max_uses: 25
+    });
+    if (error) throw error;
+    if (!data) throw new Error('ระบบไม่ได้ส่งลิงก์เชิญกลับมา');
+    const inviteUrl = new URL(window.location.href);
+    inviteUrl.search = '';
+    inviteUrl.hash = '';
+    inviteUrl.searchParams.set('invite', data);
+    const link = inviteUrl.toString();
+    let copied = false;
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(link);
+        copied = true;
+      }
+    } catch (_) {}
+    if (copied) {
+      alert('คัดลอกลิงก์เชิญแล้ว!\n\n' + link + '\n\nลิงก์ใช้ได้ 7 วัน หรือ 25 ครั้ง');
+      showGroupsMessage('คัดลอกลิงก์เชิญแล้ว · ใช้ได้ 7 วัน หรือ 25 ครั้ง');
+    } else {
+      window.prompt('สร้างลิงก์เชิญแล้ว กรุณาคัดลอกลิงก์ด้านล่าง (ใช้ได้ 7 วัน หรือ 25 ครั้ง)', link);
+      showGroupsMessage('สร้างลิงก์เชิญแล้ว กรุณาคัดลอกลิงก์จากหน้าต่างที่แสดง');
+    }
+  } catch (error) {
+    alert('สร้างลิงก์เชิญไม่สำเร็จ: ' + (error.message || 'เกิดข้อผิดพลาด'));
+    showGroupsMessage('สร้างลิงก์เชิญไม่สำเร็จ: ' + (error.message || 'เกิดข้อผิดพลาด'), true);
+  } finally {
+    if (button) { button.disabled = false; button.textContent = 'ลิงก์เชิญ'; }
   }
 }
 
