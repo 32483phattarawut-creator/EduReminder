@@ -1127,36 +1127,36 @@ button {
 .gif-picker-search{display:flex;gap:8px;padding:14px 18px}
 .gif-picker-search .field{flex:1;min-width:0}
 #gifPickerBackdrop .gif-picker-results{
-  display:block!important;
+  display:grid!important;
+  grid-template-columns:repeat(4,minmax(0,1fr))!important;
+  align-content:start!important;
+  align-items:start!important;
+  gap:9px!important;
   flex:1 1 0!important;
   min-height:0!important;
   height:auto!important;
   max-height:none!important;
   overflow-x:hidden!important;
   overflow-y:auto!important;
+  -webkit-overflow-scrolling:touch!important;
+  touch-action:pan-y!important;
   padding:0 18px 18px!important;
-  column-count:4!important;
-  column-gap:9px!important;
-  column-fill:balance!important;
   overscroll-behavior:contain!important;
 }
 #gifPickerBackdrop .gif-picker-results > .gif-result{
-  display:inline-block!important;
-  vertical-align:top!important;
+  display:block!important;
   position:static!important;
   float:none!important;
   width:100%!important;
+  min-width:0!important;
   height:auto!important;
   min-height:0!important;
   max-height:none!important;
-  aspect-ratio:auto!important;
-  margin:0 0 9px!important;
+  aspect-ratio:1/1!important;
+  margin:0!important;
   padding:0!important;
   overflow:hidden!important;
   box-sizing:border-box!important;
-  break-inside:avoid!important;
-  -webkit-column-break-inside:avoid!important;
-  page-break-inside:avoid!important;
   border:1px solid var(--border)!important;
   border-radius:10px!important;
   background:var(--bg)!important;
@@ -1167,20 +1167,20 @@ button {
   position:static!important;
   inset:auto!important;
   width:100%!important;
-  height:auto!important;
+  height:100%!important;
   min-height:0!important;
   max-height:none!important;
   max-width:100%!important;
   margin:0!important;
   padding:0!important;
-  object-fit:contain!important;
+  object-fit:cover!important;
   transform:none!important;
 }
 #gifPickerBackdrop .gif-load-more,
 #gifPickerBackdrop .gif-picker-results > .empty{
   display:block!important;
+  grid-column:1/-1!important;
   width:100%!important;
-  column-span:all!important;
   position:static!important;
   transform:none!important;
 }
@@ -1190,8 +1190,19 @@ button {
 .group-chat-messages{align-items:stretch}
 .group-chat-message{flex:0 0 auto;min-width:0;position:relative;isolation:isolate}
 .group-chat-gif{position:static!important;inset:auto!important;display:block!important;width:260px!important;max-width:100%!important;height:auto!important;max-height:220px!important;object-fit:contain!important;transform:none!important;float:none!important}
+@media(max-width:700px){
+  .gif-picker-backdrop{padding:8px}
+  .gif-picker{width:100%;height:92vh;height:92dvh;max-height:92vh;max-height:92dvh;border-radius:14px}
+  .gif-picker-head{padding:12px 14px}
+  .gif-picker-search{padding:10px 14px}
+  #gifPickerBackdrop .gif-picker-results{gap:6px!important;padding:0 10px 12px!important}
+  .gif-picker-foot{padding:8px 12px}
+}
+@media(max-width:380px){
+  #gifPickerBackdrop .gif-picker-results{gap:5px!important;padding-right:8px!important;padding-left:8px!important}
+  .gif-picker-search .btn{padding:9px 11px}
+}
 @media(max-width:520px){
-  #gifPickerBackdrop .gif-picker-results{column-count:4!important}
   .group-chat-composer .field{flex:1 1 100%}
   .group-gif-button{flex:1}
 }
