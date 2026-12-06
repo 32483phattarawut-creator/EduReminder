@@ -28,3 +28,62 @@ create policy "Users manage their own group push subscriptions"
 
 grant select, insert, update, delete
   on public.study_group_push_subscriptions to authenticated;
+
+-- Dispatch unsent inbox rows to the Edge Function once per minute.
+-- Store the two Vault secrets before enabling this job:
+--   edureminder_supabase_service_role_key
+--   edureminder_group_push_cron_secret
+create or replace function public.dispatch_group_task_web_push()
+returns void
+language plpgsql
+set search_path = public, vault, net, pg_temp
+as $$
+declare
+  v_service_role_key text;
+  v_cron_secret text;
+  v_project_url text := 'https://fghgjkyanoyfjbtdnipm.supabase.co';
+begin
+  select decrypted_secret into v_service_role_key
+    from vault.decrypted_secrets
+   where name = 'edureminder_supabase_service_role_key'
+   limit 1;
+  select decrypted_secret into v_cron_secret
+    from vault.decrypted_secrets
+   where name = 'edureminder_group_push_cron_secret'
+   limit 1;
+
+  if coalesce(v_service_role_key, '') = '' or coalesce(v_cron_secret, '') = '' then
+    raise warning 'Group Web Push dispatch skipped: required Vault secrets are missing';
+    return;
+  end if;
+
+  perform net.http_post(
+    url := v_project_url || '/functions/v1/group-push',
+    headers := jsonb_build_object(
+      'Content-Type', 'application/json',
+      'apikey', v_service_role_key,
+      'Authorization', 'Bearer ' || v_service_role_key,
+      'x-cron-secret', v_cron_secret
+    ),
+    body := '{}'::jsonb,
+    timeout_milliseconds := 10000
+  );
+end;
+$$;
+
+do $$
+begin
+  if exists (select 1 from pg_extension where extname = 'pg_cron')
+     and exists (select 1 from pg_extension where extname = 'pg_net') then
+    perform cron.unschedule(jobid)
+      from cron.job
+     where jobname = 'edureminder-send-group-web-push';
+
+    perform cron.schedule(
+      'edureminder-send-group-web-push',
+      '* * * * *',
+      'select public.dispatch_group_task_web_push();'
+    );
+  end if;
+end;
+$$;
