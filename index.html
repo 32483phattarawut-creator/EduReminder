@@ -1138,14 +1138,11 @@ button {
 @media(max-width:520px){.gif-picker-results{grid-template-columns:repeat(2,minmax(0,1fr))}.group-chat-composer .field{flex:1 1 100%}.group-gif-button{flex:1}}
 
 
-/* FIX: isolate GIF picker thumbnails from global button/image styles */
+/* GIF picker: masonry collage with natural GIF proportions (never crop the animation) */
 #gifPickerBackdrop .gif-picker-results{
-  display:grid!important;
-  grid-template-columns:repeat(4,minmax(0,1fr))!important;
-  grid-auto-flow:row!important;
-  align-items:stretch!important;
-  justify-items:stretch!important;
-  gap:12px!important;
+  display:block!important;
+  column-count:3!important;
+  column-gap:10px!important;
   padding:0 18px 18px!important;
   overflow-x:hidden!important;
   overflow-y:auto!important;
@@ -1153,44 +1150,51 @@ button {
   position:relative!important;
 }
 #gifPickerBackdrop .gif-picker-results > .gif-result{
-  display:block!important;
+  display:inline-block!important;
   position:relative!important;
   float:none!important;
   inset:auto!important;
   transform:none!important;
+  vertical-align:top!important;
   width:100%!important;
   min-width:0!important;
-  max-width:none!important;
+  max-width:100%!important;
   height:auto!important;
   min-height:0!important;
-  aspect-ratio:1.2!important;
-  margin:0!important;
+  aspect-ratio:auto!important;
+  margin:0 0 10px!important;
   padding:0!important;
   overflow:hidden!important;
   box-sizing:border-box!important;
-  align-self:stretch!important;
+  break-inside:avoid!important;
+  -webkit-column-break-inside:avoid!important;
+  border:1px solid var(--border)!important;
+  border-radius:10px!important;
+  background:var(--bg)!important;
 }
 #gifPickerBackdrop .gif-picker-results > .gif-result > img{
-  position:absolute!important;
-  inset:0!important;
+  position:static!important;
+  inset:auto!important;
   display:block!important;
   width:100%!important;
-  height:100%!important;
-  max-width:none!important;
+  height:auto!important;
+  max-width:100%!important;
   max-height:none!important;
   margin:0!important;
   padding:0!important;
-  object-fit:cover!important;
+  object-fit:contain!important;
   transform:none!important;
   float:none!important;
 }
 #gifPickerBackdrop .gif-picker-results > .empty{
-  grid-column:1/-1!important;
+  display:block!important;
+  width:100%!important;
   position:static!important;
   transform:none!important;
+  column-span:all!important;
 }
 @media(max-width:520px){
-  #gifPickerBackdrop .gif-picker-results{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}
+  #gifPickerBackdrop .gif-picker-results{column-count:2!important;column-gap:9px!important}
 }
 
 </style>
@@ -3612,7 +3616,8 @@ function openGifPicker() {
     document.getElementById('gifPickerResults').innerHTML = '<div class="empty" style="grid-column:1/-1">ต้องตั้งค่า GIPHY API Key ก่อน จึงจะค้นหา GIF ได้</div>';
     return;
   }
-  searchGroupGifs('');
+  document.getElementById('gifSearchInput').value = 'funny';
+  searchGroupGifs('funny');
 }
 function closeGifPicker() {
   const modal = document.getElementById('gifPickerBackdrop');
@@ -3632,8 +3637,8 @@ async function searchGroupGifs(term) {
     if (!response.ok) throw new Error('GIPHY ตอบกลับรหัส ' + response.status);
     const payload = await response.json();
     const items = (payload.data || []).map(item => ({
-      url: item.images?.fixed_width?.url || item.images?.downsized?.url || item.images?.original?.url,
-      preview: item.images?.fixed_width_small?.url || item.images?.fixed_width?.url,
+      url: item.images?.original?.url || item.images?.downsized?.url || item.images?.fixed_width?.url,
+      preview: item.images?.fixed_width?.url || item.images?.downsized?.url || item.images?.original?.url,
       title: item.title || 'GIF'
     })).filter(item => item.url && item.preview);
     results.innerHTML = items.length ? items.map(item =>
