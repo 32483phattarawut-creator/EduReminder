@@ -1031,7 +1031,8 @@ button {
 .profile-avatar-row{display:flex;align-items:center;gap:16px;margin:8px 0 18px}
 .profile-avatar-preview{width:76px;height:76px;border-radius:50%;background:var(--green-light);color:var(--green-dark);display:grid;place-items:center;overflow:hidden;font-size:25px;font-weight:800;border:2px solid var(--border);flex-shrink:0}
 .profile-avatar-preview img,.sidebar-avatar img{width:100%;height:100%;object-fit:cover;display:block}
-.priority-tag{display:inline-flex;align-items:center;padding:3px 9px;border-radius:20px;font-size:10px;font-weight:700;white-space:nowrap}
+.priority-tag{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:20px;font-size:10px;font-weight:700;white-space:nowrap}
+.priority-tag::before{content:"";width:7px;height:7px;border-radius:50%;display:inline-block;background:currentColor;flex-shrink:0}
 .priority-urgent{background:#fee2e2;color:#b91c1c}.priority-normal{background:#fef3c7;color:#92400e}.priority-whenever{background:#dcfce7;color:#166534}.priority-study{background:#f3e8ff;color:#7e22ce}
 .calendar-event.priority-urgent{background:#dc2626;color:#fff}.calendar-event.priority-normal{background:#eab308;color:#422006}.calendar-event.priority-whenever{background:#16a34a;color:#fff}.calendar-event.priority-study{background:#9333ea;color:#fff}
 </style>
@@ -1470,7 +1471,7 @@ button {
         <div class="panel-header"><h3 class="panel-title">งานของกลุ่ม</h3></div>
         <form id="groupTaskForm" class="group-inline-form">
           <input class="field" id="groupTaskTitle" maxlength="160" required placeholder="ชื่องานหรือกิจกรรม">
-          <select class="field" id="groupTaskPriority"><option value="urgent">🔴 ด่วนมาก</option><option value="normal" selected>🟡 ปกติ</option><option value="whenever">🟢 ไม่เร่งด่วน</option><option value="study">🟣 อ่านสอบ</option></select>
+          <select class="field" id="groupTaskPriority"><option value="urgent">ด่วนมาก</option><option value="normal" selected>ปกติ</option><option value="whenever">ไม่เร่งด่วน</option><option value="study">อ่านสอบ</option></select>
           <input class="field" id="groupTaskDue" type="datetime-local">
           <button class="btn btn-primary" type="submit">เพิ่มงาน</button>
         </form>
@@ -1735,10 +1736,10 @@ button {
 <div class="form-group">
   <label class="form-label" for="taskPriority">ความสำคัญของงาน</label>
   <select class="field" id="taskPriority">
-    <option value="urgent">🔴 ด่วนมากกก</option>
-    <option value="normal" selected>🟡 ปกติ</option>
-    <option value="whenever">🟢 เสร็จเมื่อไหร่ก็ได้</option>
-    <option value="study">🟣 อ่านทบทวน / เตรียมสอบ</option>
+    <option value="urgent">ด่วนมากกก</option>
+    <option value="normal" selected>ปกติ</option>
+    <option value="whenever">เสร็จเมื่อไหร่ก็ได้</option>
+    <option value="study">อ่านทบทวน / เตรียมสอบ</option>
   </select>
 </div>
 <div class="form-group">
@@ -3401,7 +3402,7 @@ async function deleteTask(id) {
 
 /* TASK DISPLAY */
 function priorityName(priority) {
-  return ({urgent:'🔴 ด่วนมากกก',normal:'🟡 ปกติ',whenever:'🟢 เสร็จเมื่อไหร่ก็ได้',study:'🟣 อ่านทบทวน / เตรียมสอบ'})[priority] || '🟡 ปกติ';
+  return ({urgent:'ด่วนมากกก',normal:'ปกติ',whenever:'เสร็จเมื่อไหร่ก็ได้',study:'อ่านทบทวน / เตรียมสอบ'})[priority] || 'ปกติ';
 }
 
 function taskHTML(task) {
