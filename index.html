@@ -1138,54 +1138,49 @@ button {
 @media(max-width:520px){.gif-picker-results{grid-template-columns:repeat(2,minmax(0,1fr))}.group-chat-composer .field{flex:1 1 100%}.group-gif-button{flex:1}}
 
 
-/* GIF picker: normal vertical scrolling grid */
-#gifPickerBackdrop .gif-picker{
-  height:88vh!important;
-  max-height:88vh!important;
-  min-height:0!important;
-  display:flex!important;
-  flex-direction:column!important;
-}
-#gifPickerBackdrop .gif-picker-head,
-#gifPickerBackdrop .gif-picker-search,
-#gifPickerBackdrop .gif-picker-foot{flex:0 0 auto!important}
+/* GIF picker: masonry collage with natural GIF proportions (never crop the animation) */
 #gifPickerBackdrop .gif-picker-results{
-  display:grid!important;
-  grid-template-columns:repeat(3,minmax(0,1fr))!important;
-  align-content:start!important;
-  align-items:start!important;
-  gap:10px!important;
-  flex:1 1 0!important;
-  height:0!important;
-  min-height:0!important;
-  max-height:none!important;
+  display:block!important;
+  column-count:3!important;
+  column-gap:10px!important;
+  padding:0 18px 18px!important;
   overflow-x:hidden!important;
   overflow-y:auto!important;
-  padding:0 18px 18px!important;
-  overscroll-behavior:contain;
-  -webkit-overflow-scrolling:touch;
-}
-#gifPickerBackdrop .gif-picker-results > .gif-result{
-  display:block!important;
-  position:static!important;
-  width:100%!important;
-  height:auto!important;
-  min-width:0!important;
   min-height:0!important;
+  position:relative!important;
+}
+#gifPickerBackdrop .gif-picker-results{flex:1 1 auto;height:0;min-height:0;max-height:calc(88vh - 150px);overscroll-behavior:contain}
+#gifPickerBackdrop .gif-load-more{display:block;width:100%;padding:12px 8px;text-align:center;color:var(--muted);font-size:12px;column-span:all}
+#gifPickerBackdrop .gif-result img{display:block!important;width:100%!important;height:auto!important;max-height:none!important;object-fit:contain!important}
+.group-chat-read-status{display:block!important;margin-top:7px!important;color:var(--green-dark)!important;font-size:10px!important;text-align:right}
+@media(max-width:520px){#gifPickerBackdrop .gif-picker-results{column-count:2!important}}
+#gifPickerBackdrop .gif-picker-results > .gif-result{
+  display:inline-block!important;
+  position:relative!important;
+  float:none!important;
+  inset:auto!important;
+  transform:none!important;
+  vertical-align:top!important;
+  width:100%!important;
+  min-width:0!important;
   max-width:100%!important;
+  height:auto!important;
+  min-height:0!important;
   aspect-ratio:auto!important;
-  align-self:start!important;
-  margin:0!important;
+  margin:0 0 10px!important;
   padding:0!important;
   overflow:hidden!important;
   box-sizing:border-box!important;
+  break-inside:avoid!important;
+  -webkit-column-break-inside:avoid!important;
   border:1px solid var(--border)!important;
   border-radius:10px!important;
   background:var(--bg)!important;
 }
 #gifPickerBackdrop .gif-picker-results > .gif-result > img{
-  display:block!important;
   position:static!important;
+  inset:auto!important;
+  display:block!important;
   width:100%!important;
   height:auto!important;
   max-width:100%!important;
@@ -1194,17 +1189,17 @@ button {
   padding:0!important;
   object-fit:contain!important;
   transform:none!important;
+  float:none!important;
 }
-#gifPickerBackdrop .gif-picker-results > .gif-load-more,
 #gifPickerBackdrop .gif-picker-results > .empty{
-  grid-column:1/-1!important;
+  display:block!important;
   width:100%!important;
-  text-align:center;
+  position:static!important;
+  transform:none!important;
+  column-span:all!important;
 }
-#gifPickerBackdrop .gif-load-more{padding:12px 8px;color:var(--muted);font-size:12px}
-.group-chat-read-status{display:block!important;margin-top:7px!important;color:var(--green-dark)!important;font-size:10px!important;text-align:right}
 @media(max-width:520px){
-  #gifPickerBackdrop .gif-picker-results{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}
+  #gifPickerBackdrop .gif-picker-results{column-count:2!important;column-gap:9px!important}
 }
 
 </style>
