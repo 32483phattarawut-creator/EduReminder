@@ -883,6 +883,31 @@ button {
   .subject-actions .btn { padding:8px 10px; }
 }
 
+
+/* STUDY GROUPS */
+.groups-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.group-form{display:flex;flex-direction:column;gap:10px;padding:16px;border:1px solid var(--border);border-radius:12px;background:#fbfcfb}
+.group-form h4{margin:0;font-size:15px}
+.group-form .field{width:100%}
+.group-code-panel{margin-top:14px;padding:16px;border:1px solid #c9dccd;border-radius:12px;background:#f2f7f2}
+.group-code{font-size:28px;font-weight:800;letter-spacing:5px;color:var(--green-dark);margin:5px 0}
+.study-group-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.study-group-card{padding:14px;border:1px solid var(--border);border-radius:12px;background:white;text-align:left;cursor:pointer}
+.study-group-card.active{border-color:var(--green);background:var(--green-light)}
+.study-group-card strong{display:block;margin-bottom:4px}
+.group-members{display:flex;flex-wrap:wrap;gap:8px}
+.group-member-chip{padding:7px 11px;background:var(--green-light);color:var(--green-dark);border-radius:20px;font-size:12px}
+.group-inline-form{display:flex;gap:9px;align-items:center;margin-bottom:14px}
+.group-inline-form .field{flex:1;min-width:0}
+.group-content-list{display:flex;flex-direction:column;gap:9px}
+.group-content-item{padding:12px;border:1px solid var(--border);border-radius:10px}
+.group-content-item strong{display:block;margin-bottom:4px}
+.group-chat-messages{display:flex;flex-direction:column;gap:8px;max-height:340px;overflow:auto;padding:10px;background:#f8faf8;border-radius:10px;margin-bottom:12px}
+.group-chat-message{max-width:85%;padding:9px 12px;background:white;border:1px solid var(--border);border-radius:12px;align-self:flex-start;overflow-wrap:anywhere}
+.group-chat-message.mine{align-self:flex-end;background:var(--green-light)}
+.group-chat-message small{display:block;color:var(--muted);font-size:10px;margin-bottom:3px}
+@media(max-width:650px){.groups-actions{grid-template-columns:1fr}.group-inline-form{flex-wrap:wrap}.group-inline-form .field{flex-basis:100%}}
+
 /* AUTH */
 .auth-screen {
   min-height: 100vh; display: flex; align-items: center; justify-content: center;
@@ -1166,6 +1191,15 @@ button {
     <span class="nav-text">ปฏิทิน</span>
   </button>
 
+  <button class="nav-btn" data-page="groups">
+    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+      <circle cx="9" cy="7" r="4"/>
+      <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>
+    </svg>
+    <span class="nav-text">กลุ่มเรียน</span>
+  </button>
+
   <button class="nav-btn" data-page="subjects">
     <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
       <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21z"/>
@@ -1367,6 +1401,88 @@ button {
       <div class="muted" id="subjectFormMessage" role="status" style="margin:10px 0 15px"></div>
       <div class="subject-list" id="subjectList">
         <div class="empty">กำลังโหลดรายวิชา...</div>
+      </div>
+    </div>
+  </section>
+
+
+  <section class="page" id="groups">
+    <div class="panel">
+      <div class="panel-header">
+        <div>
+          <h3 class="panel-title">กลุ่มเรียนของฉัน</h3>
+          <div class="muted">สร้างห้องหรือเข้าร่วมกลุ่มด้วย Passcode เพื่อทำงานร่วมกัน</div>
+        </div>
+      </div>
+      <div class="groups-actions">
+        <form id="createGroupForm" class="group-form">
+          <h4>สร้างกลุ่มใหม่</h4>
+          <input class="field" id="newGroupName" maxlength="60" required placeholder="ชื่อกลุ่ม เช่น ห้องเรียน ม.2/1">
+          <textarea class="field" id="newGroupDescription" maxlength="500" rows="2" placeholder="คำอธิบายกลุ่ม (ไม่บังคับ)"></textarea>
+          <button class="btn btn-primary" type="submit">สร้างกลุ่มและ Passcode</button>
+        </form>
+        <form id="joinGroupForm" class="group-form">
+          <h4>เข้าร่วมกลุ่ม</h4>
+          <input class="field" id="joinGroupPasscode" maxlength="8" minlength="8" required autocomplete="off" placeholder="กรอก Passcode 8 ตัว">
+          <button class="btn btn-outline" type="submit">เข้าร่วมกลุ่ม</button>
+        </form>
+      </div>
+      <div class="auth-message" id="groupsMessage" role="status"></div>
+      <div id="newGroupCodePanel" class="group-code-panel" hidden>
+        <strong>Passcode สำหรับเชิญสมาชิก</strong>
+        <div class="group-code" id="newGroupCode"></div>
+        <div class="muted">โปรดบันทึกหรือส่งรหัสนี้ให้สมาชิก รหัสจะแสดงครั้งนี้เท่านั้น</div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-header">
+        <div>
+          <h3 class="panel-title">กลุ่มที่เข้าร่วม</h3>
+          <div class="muted">เลือกกลุ่มเพื่อดูงาน ประกาศ และแชต</div>
+        </div>
+        <button class="btn btn-outline" type="button" onclick="loadStudyGroups()">รีเฟรช</button>
+      </div>
+      <div id="studyGroupList" class="study-group-list"><div class="empty">กำลังโหลดกลุ่ม...</div></div>
+    </div>
+    <div id="activeStudyGroup" hidden>
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <h3 class="panel-title" id="activeGroupName">กลุ่มเรียน</h3>
+            <div class="muted" id="activeGroupDescription"></div>
+          </div>
+          <button class="btn btn-danger" type="button" onclick="leaveActiveStudyGroup()">ออกจากกลุ่ม</button>
+        </div>
+        <div class="group-members" id="activeGroupMembers"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-header"><h3 class="panel-title">งานของกลุ่ม</h3></div>
+        <form id="groupTaskForm" class="group-inline-form">
+          <input class="field" id="groupTaskTitle" maxlength="160" required placeholder="ชื่องานหรือกิจกรรม">
+          <input class="field" id="groupTaskDue" type="datetime-local">
+          <button class="btn btn-primary" type="submit">เพิ่มงาน</button>
+        </form>
+        <div id="groupTasksList" class="group-content-list"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-header"><h3 class="panel-title">กระดานประกาศ</h3></div>
+        <form id="groupAnnouncementForm" class="group-form">
+          <input class="field" id="groupAnnouncementTitle" maxlength="160" required placeholder="หัวข้อประกาศ">
+          <textarea class="field" id="groupAnnouncementBody" rows="3" maxlength="5000" required placeholder="รายละเอียดประกาศ"></textarea>
+          <button class="btn btn-primary" type="submit">โพสต์ประกาศ</button>
+        </form>
+        <div id="groupAnnouncementsList" class="group-content-list"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-header">
+          <div><h3 class="panel-title">แชตกลุ่ม</h3><div class="muted">ข้อความจะแสดงให้สมาชิกในกลุ่มนี้เท่านั้น</div></div>
+          <button class="btn btn-outline" type="button" onclick="loadActiveGroupContent()">รีเฟรชแชต</button>
+        </div>
+        <div id="groupChatMessages" class="group-chat-messages"></div>
+        <form id="groupChatForm" class="group-inline-form">
+          <input class="field" id="groupChatInput" maxlength="2000" required placeholder="พิมพ์ข้อความ...">
+          <button class="btn btn-primary" type="submit">ส่ง</button>
+        </form>
       </div>
     </div>
   </section>
@@ -1694,6 +1810,7 @@ const pageInfo = {
   tasks: ['งานทั้งหมด', 'จัดการการบ้าน งาน และการสอบ'],
   calendar: ['ปฏิทิน', 'ตรวจสอบกำหนดการของคุณ'],
   subjects: ['จัดการรายวิชา', 'เพิ่มและจัดการรายวิชาของคุณ'],
+  groups: ['กลุ่มเรียน', 'ทำงานร่วมกันกับเพื่อนในกลุ่ม'],
   account: ['บัญชีผู้ใช้', 'จัดการชื่อ อีเมล และรหัสผ่านของบัญชีคุณ'],
   settings: ['ตั้งค่า', 'จัดการการแจ้งเตือนและระบบ']
 };
@@ -2762,6 +2879,231 @@ function typeClass(type) {
   }[type] || 'other';
 }
 
+
+/* STUDY GROUPS */
+let activeStudyGroupId = null;
+let studyGroups = [];
+
+function showGroupsMessage(message, isError = false) {
+  const el = document.getElementById('groupsMessage');
+  if (!el) return;
+  el.textContent = message || '';
+  el.style.color = isError ? 'var(--red)' : 'var(--green-dark)';
+}
+
+function generateStudyGroupPasscode() {
+  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const bytes = new Uint8Array(8);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, value => alphabet[value % alphabet.length]).join('');
+}
+
+async function loadStudyGroups() {
+  if (!currentUser) return;
+  const list = document.getElementById('studyGroupList');
+  if (!list) return;
+  list.innerHTML = '<div class="empty">กำลังโหลดกลุ่ม...</div>';
+  try {
+    const { data: memberships, error: memberError } = await supabaseClient
+      .from('study_group_members').select('group_id,role').eq('user_id', currentUser.id);
+    if (memberError) throw memberError;
+    const ids = (memberships || []).map(row => row.group_id);
+    if (!ids.length) {
+      studyGroups = [];
+      list.innerHTML = '<div class="empty">ยังไม่มีกลุ่มเรียน สร้างกลุ่มหรือเข้าร่วมด้วย Passcode ได้เลย</div>';
+      document.getElementById('activeStudyGroup').hidden = true;
+      activeStudyGroupId = null;
+      return;
+    }
+    const { data, error } = await supabaseClient
+      .from('study_groups').select('id,name,description,owner_id,created_at')
+      .in('id', ids).order('created_at', { ascending: false });
+    if (error) throw error;
+    studyGroups = (data || []).map(group => ({
+      ...group,
+      role: memberships.find(m => m.group_id === group.id)?.role || 'member'
+    }));
+    list.innerHTML = studyGroups.map(group => `
+      <button type="button" class="study-group-card ${group.id === activeStudyGroupId ? 'active' : ''}" onclick="openStudyGroup('${group.id}')">
+        <strong>${escapeHTML(group.name)}</strong>
+        <span class="muted">${group.role === 'owner' ? 'เจ้าของกลุ่ม' : group.role === 'admin' ? 'ผู้ดูแล' : 'สมาชิก'}</span>
+      </button>`).join('');
+    if (activeStudyGroupId && studyGroups.some(g => g.id === activeStudyGroupId)) {
+      await openStudyGroup(activeStudyGroupId, false);
+    } else {
+      document.getElementById('activeStudyGroup').hidden = true;
+    }
+  } catch (error) {
+    list.innerHTML = '<div class="empty">โหลดกลุ่มไม่สำเร็จ</div>';
+    showGroupsMessage('โหลดกลุ่มไม่สำเร็จ: ' + error.message, true);
+  }
+}
+
+document.getElementById('createGroupForm').addEventListener('submit', async event => {
+  event.preventDefault();
+  if (!currentUser) return;
+  const button = event.submitter;
+  if (button) button.disabled = true;
+  try {
+    const name = document.getElementById('newGroupName').value.trim();
+    const description = document.getElementById('newGroupDescription').value.trim();
+    let groupId, passcode, lastError;
+    for (let attempt = 0; attempt < 5; attempt++) {
+      passcode = generateStudyGroupPasscode();
+      const { data, error } = await supabaseClient.rpc('create_study_group', {
+        p_name: name, p_description: description || null, p_passcode: passcode
+      });
+      if (!error) { groupId = data; break; }
+      lastError = error;
+      if (!/duplicate|unique/i.test(error.message || '')) throw error;
+    }
+    if (!groupId) throw lastError || new Error('สร้างกลุ่มไม่สำเร็จ');
+    document.getElementById('newGroupCode').textContent = passcode;
+    document.getElementById('newGroupCodePanel').hidden = false;
+    document.getElementById('createGroupForm').reset();
+    activeStudyGroupId = groupId;
+    showGroupsMessage('สร้างกลุ่มสำเร็จ เก็บ Passcode นี้ไว้เพื่อเชิญสมาชิก');
+    await loadStudyGroups();
+  } catch (error) {
+    showGroupsMessage('สร้างกลุ่มไม่สำเร็จ: ' + error.message, true);
+  } finally {
+    if (button) button.disabled = false;
+  }
+});
+
+document.getElementById('joinGroupForm').addEventListener('submit', async event => {
+  event.preventDefault();
+  if (!currentUser) return;
+  const button = event.submitter;
+  if (button) button.disabled = true;
+  try {
+    const passcode = document.getElementById('joinGroupPasscode').value.trim().toUpperCase();
+    const { data, error } = await supabaseClient.rpc('join_study_group', { p_passcode: passcode });
+    if (error) throw error;
+    activeStudyGroupId = data;
+    document.getElementById('joinGroupForm').reset();
+    showGroupsMessage('เข้าร่วมกลุ่มสำเร็จ');
+    await loadStudyGroups();
+  } catch (error) {
+    showGroupsMessage('เข้าร่วมกลุ่มไม่สำเร็จ: ' + error.message, true);
+  } finally {
+    if (button) button.disabled = false;
+  }
+});
+
+async function openStudyGroup(groupId, refreshList = true) {
+  const group = studyGroups.find(item => item.id === groupId);
+  if (!group) return;
+  activeStudyGroupId = groupId;
+  document.getElementById('activeStudyGroup').hidden = false;
+  document.getElementById('activeGroupName').textContent = group.name;
+  document.getElementById('activeGroupDescription').textContent = group.description || 'ไม่มีคำอธิบาย';
+  if (refreshList) {
+    document.querySelectorAll('.study-group-card').forEach((card, index) => {
+      card.classList.toggle('active', studyGroups[index]?.id === groupId);
+    });
+  }
+  await loadActiveGroupContent();
+}
+
+async function loadActiveGroupContent() {
+  if (!activeStudyGroupId) return;
+  const groupId = activeStudyGroupId;
+  try {
+    const [membersResult, tasksResult, announcementsResult, messagesResult] = await Promise.all([
+      supabaseClient.from('study_group_members').select('user_id,display_name,role').eq('group_id', groupId).order('joined_at'),
+      supabaseClient.from('study_group_tasks').select('id,title,description,due_at,status,created_by,assigned_to').eq('group_id', groupId).order('due_at', { ascending: true, nullsFirst: false }),
+      supabaseClient.from('study_group_announcements').select('id,title,body,author_id,created_at').eq('group_id', groupId).order('created_at', { ascending: false }).limit(30),
+      supabaseClient.from('study_group_messages').select('id,sender_id,sender_name,body,created_at').eq('group_id', groupId).order('created_at', { ascending: true }).limit(100)
+    ]);
+    for (const result of [membersResult,tasksResult,announcementsResult,messagesResult]) if (result.error) throw result.error;
+
+    document.getElementById('activeGroupMembers').innerHTML = (membersResult.data || []).map(member =>
+      `<span class="group-member-chip">${escapeHTML(member.display_name)} · ${member.role === 'owner' ? 'เจ้าของ' : member.role === 'admin' ? 'ผู้ดูแล' : 'สมาชิก'}</span>`
+    ).join('');
+
+    document.getElementById('groupTasksList').innerHTML = (tasksResult.data || []).map(task => `
+      <div class="group-content-item">
+        <strong>${escapeHTML(task.title)}</strong>
+        <span class="muted">${task.due_at ? 'ครบกำหนด ' + new Date(task.due_at).toLocaleString('th-TH') : 'ไม่กำหนดวัน'} · ${task.status === 'completed' ? 'เสร็จแล้ว' : task.status === 'in_progress' ? 'กำลังทำ' : 'รอดำเนินการ'}</span>
+        <div style="margin-top:8px"><button class="btn btn-light" type="button" onclick="toggleGroupTask('${task.id}','${task.status}')">${task.status === 'completed' ? 'ทำอีกครั้ง' : 'ทำเสร็จแล้ว'}</button></div>
+      </div>`).join('') || '<div class="empty">ยังไม่มีงานของกลุ่ม</div>';
+
+    document.getElementById('groupAnnouncementsList').innerHTML = (announcementsResult.data || []).map(item => `
+      <div class="group-content-item"><strong>${escapeHTML(item.title)}</strong><div>${escapeHTML(item.body).replace(/\n/g,'<br>')}</div><small class="muted">${new Date(item.created_at).toLocaleString('th-TH')}</small></div>
+    `).join('') || '<div class="empty">ยังไม่มีประกาศ</div>';
+
+    const chat = document.getElementById('groupChatMessages');
+    chat.innerHTML = (messagesResult.data || []).map(message => `
+      <div class="group-chat-message ${message.sender_id === currentUser.id ? 'mine' : ''}">
+        <small>${escapeHTML(message.sender_name)} · ${new Date(message.created_at).toLocaleString('th-TH')}</small>
+        ${escapeHTML(message.body)}
+      </div>`).join('') || '<div class="empty">ยังไม่มีข้อความ เริ่มทักทายเพื่อนในกลุ่มได้เลย</div>';
+    chat.scrollTop = chat.scrollHeight;
+  } catch (error) {
+    showGroupsMessage('โหลดข้อมูลกลุ่มไม่สำเร็จ: ' + error.message, true);
+  }
+}
+
+document.getElementById('groupTaskForm').addEventListener('submit', async event => {
+  event.preventDefault();
+  if (!activeStudyGroupId || !currentUser) return;
+  const title = document.getElementById('groupTaskTitle').value.trim();
+  const dueValue = document.getElementById('groupTaskDue').value;
+  const { error } = await supabaseClient.from('study_group_tasks').insert({
+    group_id: activeStudyGroupId, created_by: currentUser.id, title,
+    due_at: dueValue ? new Date(dueValue).toISOString() : null
+  });
+  if (error) { showGroupsMessage('เพิ่มงานไม่สำเร็จ: ' + error.message, true); return; }
+  event.target.reset();
+  await loadActiveGroupContent();
+});
+
+async function toggleGroupTask(taskId, status) {
+  const nextStatus = status === 'completed' ? 'pending' : 'completed';
+  const { error } = await supabaseClient.from('study_group_tasks').update({ status: nextStatus, updated_at: new Date().toISOString() }).eq('id', taskId);
+  if (error) { showGroupsMessage('เปลี่ยนสถานะงานไม่สำเร็จ: ' + error.message, true); return; }
+  await loadActiveGroupContent();
+}
+
+document.getElementById('groupAnnouncementForm').addEventListener('submit', async event => {
+  event.preventDefault();
+  if (!activeStudyGroupId || !currentUser) return;
+  const title = document.getElementById('groupAnnouncementTitle').value.trim();
+  const body = document.getElementById('groupAnnouncementBody').value.trim();
+  const { error } = await supabaseClient.from('study_group_announcements').insert({
+    group_id: activeStudyGroupId, author_id: currentUser.id, title, body
+  });
+  if (error) { showGroupsMessage('โพสต์ประกาศไม่สำเร็จ: ' + error.message, true); return; }
+  event.target.reset();
+  await loadActiveGroupContent();
+});
+
+document.getElementById('groupChatForm').addEventListener('submit', async event => {
+  event.preventDefault();
+  if (!activeStudyGroupId || !currentUser) return;
+  const body = document.getElementById('groupChatInput').value.trim();
+  if (!body) return;
+  const senderName = currentUser.user_metadata?.display_name || currentUser.email?.split('@')[0] || 'สมาชิก';
+  const { error } = await supabaseClient.from('study_group_messages').insert({
+    group_id: activeStudyGroupId, sender_id: currentUser.id, sender_name: senderName, body
+  });
+  if (error) { showGroupsMessage('ส่งข้อความไม่สำเร็จ: ' + error.message, true); return; }
+  document.getElementById('groupChatInput').value = '';
+  await loadActiveGroupContent();
+});
+
+async function leaveActiveStudyGroup() {
+  if (!activeStudyGroupId || !confirm('ต้องการออกจากกลุ่มนี้ใช่หรือไม่?')) return;
+  const { error } = await supabaseClient.rpc('leave_study_group', { p_group_id: activeStudyGroupId });
+  if (error) { showGroupsMessage('ออกจากกลุ่มไม่สำเร็จ: ' + error.message, true); return; }
+  activeStudyGroupId = null;
+  document.getElementById('activeStudyGroup').hidden = true;
+  showGroupsMessage('ออกจากกลุ่มเรียบร้อยแล้ว');
+  await loadStudyGroups();
+}
+
+
 /* NAVIGATION */
 function showPage(page, updateUrl = true) {
   if (!pageInfo[page]) page = 'dashboard';
@@ -2788,6 +3130,7 @@ function showPage(page, updateUrl = true) {
   if (page === 'subjects') loadSubjects().catch(error => {
     document.getElementById('subjectFormMessage').textContent = 'โหลดรายวิชาไม่สำเร็จ: ' + error.message;
   });
+  if (page === 'groups') loadStudyGroups();
 }
 
 document.querySelectorAll('.nav-btn').forEach(btn => {
@@ -2799,7 +3142,7 @@ document.querySelectorAll('.nav-btn').forEach(btn => {
 function applyDeepLink() {
   const params = new URLSearchParams(window.location.search);
   const requestedPage = params.get('page') || 'dashboard';
-  const allowedPages = ['dashboard', 'tasks', 'calendar', 'subjects', 'account', 'settings'];
+  const allowedPages = ['dashboard', 'tasks', 'calendar', 'subjects', 'groups', 'account', 'settings'];
   const page = allowedPages.includes(requestedPage) ? requestedPage : 'dashboard';
   showPage(page, false);
 
