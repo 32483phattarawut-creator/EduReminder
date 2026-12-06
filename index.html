@@ -1137,6 +1137,62 @@ button {
 .group-chat-gif{position:static!important;inset:auto!important;display:block!important;width:260px!important;max-width:100%!important;height:auto!important;max-height:220px!important;object-fit:contain!important;transform:none!important;float:none!important}
 @media(max-width:520px){.gif-picker-results{grid-template-columns:repeat(2,minmax(0,1fr))}.group-chat-composer .field{flex:1 1 100%}.group-gif-button{flex:1}}
 
+
+/* FIX: isolate GIF picker thumbnails from global button/image styles */
+#gifPickerBackdrop .gif-picker-results{
+  display:grid!important;
+  grid-template-columns:repeat(4,minmax(0,1fr))!important;
+  grid-auto-flow:row!important;
+  align-items:stretch!important;
+  justify-items:stretch!important;
+  gap:12px!important;
+  padding:0 18px 18px!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  min-height:0!important;
+  position:relative!important;
+}
+#gifPickerBackdrop .gif-picker-results > .gif-result{
+  display:block!important;
+  position:relative!important;
+  float:none!important;
+  inset:auto!important;
+  transform:none!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:none!important;
+  height:auto!important;
+  min-height:0!important;
+  aspect-ratio:1.2!important;
+  margin:0!important;
+  padding:0!important;
+  overflow:hidden!important;
+  box-sizing:border-box!important;
+  align-self:stretch!important;
+}
+#gifPickerBackdrop .gif-picker-results > .gif-result > img{
+  position:absolute!important;
+  inset:0!important;
+  display:block!important;
+  width:100%!important;
+  height:100%!important;
+  max-width:none!important;
+  max-height:none!important;
+  margin:0!important;
+  padding:0!important;
+  object-fit:cover!important;
+  transform:none!important;
+  float:none!important;
+}
+#gifPickerBackdrop .gif-picker-results > .empty{
+  grid-column:1/-1!important;
+  position:static!important;
+  transform:none!important;
+}
+@media(max-width:520px){
+  #gifPickerBackdrop .gif-picker-results{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}
+}
+
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
