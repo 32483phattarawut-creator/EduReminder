@@ -3732,12 +3732,7 @@ async function searchGroupGifs(term, append = false) {
     gifSearchOffset += (payload.data || []).length;
     const total = Number(payload.pagination?.total_count || 0);
     gifSearchHasMore = items.length > 0 && gifSearchOffset < total && gifSearchOffset < 4999;
-    if (gifSearchHasMore) {
-      const hint = document.createElement('div');
-      hint.className = 'gif-load-more';
-      hint.textContent = 'เลื่อนลงเพื่อดู GIF เพิ่ม';
-      results.appendChild(hint);
-    } else if (results.querySelector('.gif-result')) {
+    if (!gifSearchHasMore && results.querySelector('.gif-result')) {
       const end = document.createElement('div');
       end.className = 'gif-load-more';
       end.textContent = 'แสดง GIF ครบแล้ว';
