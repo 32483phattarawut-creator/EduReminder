@@ -1895,6 +1895,15 @@ button {
   </div>
 </div>
 
+<div class="gif-picker-backdrop" id="gifPickerBackdrop" aria-hidden="true">
+  <section class="gif-picker" role="dialog" aria-modal="true" aria-labelledby="gifPickerTitle">
+    <div class="gif-picker-head"><strong id="gifPickerTitle">เลือก GIF</strong><button class="btn btn-outline" type="button" onclick="closeGifPicker()">ปิด</button></div>
+    <form class="gif-picker-search" id="gifSearchForm"><input class="field" id="gifSearchInput" maxlength="50" placeholder="ค้นหา GIF เช่น happy, สวัสดี"><button class="btn btn-primary" type="submit">ค้นหา</button></form>
+    <div class="gif-picker-results" id="gifPickerResults"><div class="empty" style="grid-column:1/-1">กำลังเตรียมคลัง GIF...</div></div>
+    <div class="gif-picker-foot">Powered By GIPHY · เลือก GIF เพื่อส่งเข้าแชตกลุ่ม</div>
+  </section>
+</div>
+
 <script>
 // ตั้งค่า Supabase: ใส่ Publishable Key ที่คัดลอกมาจาก Project Settings > API Keys
 const SUPABASE_URL = 'https://fghgjkyanoyfjbtdnipm.supabase.co';
@@ -4211,15 +4220,6 @@ renderAll();
 initializeAuth();
 </script>
 
-
-<div class="gif-picker-backdrop" id="gifPickerBackdrop" aria-hidden="true">
-  <section class="gif-picker" role="dialog" aria-modal="true" aria-labelledby="gifPickerTitle">
-    <div class="gif-picker-head"><strong id="gifPickerTitle">เลือก GIF</strong><button class="btn btn-outline" type="button" onclick="closeGifPicker()">ปิด</button></div>
-    <form class="gif-picker-search" id="gifSearchForm"><input class="field" id="gifSearchInput" maxlength="50" placeholder="ค้นหา GIF เช่น happy, สวัสดี"><button class="btn btn-primary" type="submit">ค้นหา</button></form>
-    <div class="gif-picker-results" id="gifPickerResults"><div class="empty" style="grid-column:1/-1">กำลังเตรียมคลัง GIF...</div></div>
-    <div class="gif-picker-foot">Powered By GIPHY · เลือก GIF เพื่อส่งเข้าแชตกลุ่ม</div>
-  </section>
-</div>
 
 </body>
 </html>
