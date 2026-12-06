@@ -3623,7 +3623,7 @@ async function applyGroupInviteDeepLink() {
   activeStudyGroupId = groupId;
   await loadStudyGroups();
   showGroupsMessage('เข้าร่วมกลุ่มผ่านลิงก์เชิญสำเร็จ');
-});
+}
 
 async function removeStudyGroupMember(userId) {
   if (!activeStudyGroupId || !confirm('ต้องการนำสมาชิกคนนี้ออกจากกลุ่มใช่หรือไม่?')) return;
