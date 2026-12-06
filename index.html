@@ -3093,9 +3093,66 @@ function showGroupNotificationToast(item){
   const toast=document.getElementById('notificationToast');document.getElementById('notificationToastTitle').textContent=item.title;document.getElementById('notificationToastMessage').textContent=item.message;toast.hidden=false;
   if(groupNotificationToastTimer)clearTimeout(groupNotificationToastTimer);groupNotificationToastTimer=setTimeout(()=>{toast.hidden=true;},9000);
 }
+function groupPushBase64ToBytes(value) {
+  const padding = '='.repeat((4 - value.length % 4) % 4);
+  const base64 = (value + padding).replace(/-/g, '+').replace(/_/g, '/');
+  const raw = atob(base64);
+  return Uint8Array.from([...raw].map(char => char.charCodeAt(0)));
+}
 async function enableDeviceNotifications(){
-  if(!('Notification' in window)){alert('เบราว์เซอร์นี้ไม่รองรับการแจ้งเตือน');return;}
-  const result=await Notification.requestPermission();alert(result==='granted'?'อนุญาตการแจ้งเตือนแล้ว':'ยังไม่ได้อนุญาต กรุณาเปิดสิทธิ์ในการตั้งค่าเบราว์เซอร์');
+  try {
+    if (!currentUser || !supabaseClient) { alert('กรุณาเข้าสู่ระบบก่อนเปิดแจ้งเตือน'); return; }
+    if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+      alert('เบราว์เซอร์นี้ยังไม่รองรับ Web Push กรุณาใช้เบราว์เซอร์รุ่นใหม่'); return;
+    }
+    const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+    if (isIOS && !isStandalone) {
+      alert('บน iPhone/iPad กรุณาเลือก แชร์ > เพิ่มไปยังหน้าจอโฮม แล้วเปิด EduReminder จากไอคอนก่อนเปิดแจ้งเตือน'); return;
+    }
+    if (!window.isSecureContext) { alert('ต้องเปิดเว็บไซต์ผ่าน HTTPS เพื่อใช้การแจ้งเตือน'); return; }
+
+    const permission = await Notification.requestPermission();
+    if (permission !== 'granted') { alert('ยังไม่ได้อนุญาตการแจ้งเตือน กรุณาเปิดสิทธิ์ให้ EduReminder ในการตั้งค่าอุปกรณ์'); return; }
+
+    const registration = await navigator.serviceWorker.register('./sw.js', { scope: './' });
+    await navigator.serviceWorker.ready;
+    const { data: sessionData, error: sessionError } = await supabaseClient.auth.getSession();
+    if (sessionError || !sessionData?.session?.access_token) throw new Error('ไม่พบเซสชันผู้ใช้ กรุณาเข้าสู่ระบบใหม่');
+
+    const configResponse = await fetch(SUPABASE_URL + '/functions/v1/group-push', {
+      method: 'GET',
+      headers: {
+        apikey: SUPABASE_PUBLISHABLE_KEY,
+        Authorization: 'Bearer ' + sessionData.session.access_token
+      }
+    });
+    const config = await configResponse.json();
+    if (!configResponse.ok || !config.publicKey) throw new Error(config.error || 'ยังไม่ได้ตั้งค่า VAPID Public Key บนเซิร์ฟเวอร์');
+
+    let subscription = await registration.pushManager.getSubscription();
+    if (!subscription) {
+      subscription = await registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: groupPushBase64ToBytes(config.publicKey)
+      });
+    }
+
+    const { error: saveError } = await supabaseClient
+      .from('study_group_push_subscriptions')
+      .upsert({
+        endpoint: subscription.endpoint,
+        user_id: currentUser.id,
+        subscription: subscription.toJSON(),
+        user_agent: navigator.userAgent,
+        updated_at: new Date().toISOString()
+      }, { onConflict: 'endpoint' });
+    if (saveError) throw saveError;
+    alert('เปิดรับการแจ้งเตือนงานกลุ่มบนอุปกรณ์นี้แล้ว');
+  } catch (error) {
+    console.error('Enable group Web Push failed:', error);
+    alert('เปิดแจ้งเตือนไม่สำเร็จ: ' + (error.message || 'เกิดข้อผิดพลาด'));
+  }
 }
 /* STUDY GROUPS */
 let activeStudyGroupId = null;
