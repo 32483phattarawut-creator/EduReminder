@@ -1128,11 +1128,7 @@ button {
 .gif-picker-search .field{flex:1;min-width:0}
 #gifPickerBackdrop .gif-picker-results{
   --gif-gap:9px;
-  display:flex!important;
-  flex-flow:row wrap!important;
-  align-content:flex-start!important;
-  align-items:flex-start!important;
-  gap:var(--gif-gap)!important;
+  display:block!important;
   flex:1 1 0!important;
   min-height:0!important;
   height:auto!important;
@@ -1144,17 +1140,28 @@ button {
   padding:0 18px 18px!important;
   overscroll-behavior:contain!important;
 }
-#gifPickerBackdrop .gif-picker-results > .gif-result{
+#gifPickerBackdrop .gif-masonry{
+  display:flex!important;
+  align-items:flex-start!important;
+  gap:var(--gif-gap)!important;
+  width:100%!important;
+}
+#gifPickerBackdrop .gif-masonry-column{
+  display:flex!important;
+  flex:1 1 0!important;
+  flex-direction:column!important;
+  gap:var(--gif-gap)!important;
+  min-width:0!important;
+}
+#gifPickerBackdrop .gif-masonry-column > .gif-result{
   display:block!important;
   position:relative!important;
-  float:none!important;
-  flex:0 0 calc((100% - 3 * var(--gif-gap))/4)!important;
-  width:calc((100% - 3 * var(--gif-gap))/4)!important;
+  flex:0 0 auto!important;
+  width:100%!important;
   min-width:0!important;
   height:auto!important;
   min-height:0!important;
   max-height:none!important;
-  aspect-ratio:1/1!important;
   margin:0!important;
   padding:0!important;
   overflow:hidden!important;
@@ -1164,24 +1171,22 @@ button {
   background:var(--bg)!important;
   line-height:0!important;
 }
-#gifPickerBackdrop .gif-picker-results > .gif-result > img{
+#gifPickerBackdrop .gif-masonry-column > .gif-result > img{
   display:block!important;
-  position:absolute!important;
-  inset:0!important;
+  position:static!important;
   width:100%!important;
-  height:100%!important;
+  height:auto!important;
   min-height:0!important;
   max-height:none!important;
   max-width:100%!important;
   margin:0!important;
   padding:0!important;
-  object-fit:cover!important;
+  object-fit:contain!important;
   transform:none!important;
 }
 #gifPickerBackdrop .gif-load-more,
 #gifPickerBackdrop .gif-picker-results > .empty{
   display:block!important;
-  flex:0 0 100%!important;
   width:100%!important;
   position:static!important;
   transform:none!important;
@@ -1197,11 +1202,11 @@ button {
   .gif-picker{width:100%;height:92vh;height:92dvh;max-height:92vh;max-height:92dvh;border-radius:14px}
   .gif-picker-head{padding:12px 14px}
   .gif-picker-search{padding:10px 14px}
-  #gifPickerBackdrop .gif-picker-results{--gif-gap:6px;gap:var(--gif-gap)!important;padding:0 10px 12px!important}
+  #gifPickerBackdrop .gif-picker-results{--gif-gap:6px;padding:0 10px 12px!important}
   .gif-picker-foot{padding:8px 12px}
 }
 @media(max-width:380px){
-  #gifPickerBackdrop .gif-picker-results{--gif-gap:5px;gap:var(--gif-gap)!important;padding-right:8px!important;padding-left:8px!important}
+  #gifPickerBackdrop .gif-picker-results{--gif-gap:5px;padding-right:8px!important;padding-left:8px!important}
   .gif-picker-search .btn{padding:9px 11px}
 }
 @media(max-width:520px){
@@ -3727,20 +3732,55 @@ async function searchGroupGifs(term, append = false) {
     if (!response.ok) throw new Error('GIPHY ตอบกลับรหัส ' + response.status);
     const payload = await response.json();
     if (requestId !== gifSearchRequest) return;
-    const items = (payload.data || []).map(item => ({
-      url: item.images?.original?.url || item.images?.downsized?.url || item.images?.fixed_width?.url,
-      preview: item.images?.fixed_width?.url || item.images?.downsized?.url || item.images?.original?.url,
-      title: item.title || 'GIF'
-    })).filter(item => item.url && item.preview);
-    const html = items.map(item =>
-      `<button type="button" class="gif-result" data-gif-url="${escapeHTML(item.url)}" title="เลือก GIF"><img src="${escapeHTML(item.preview)}" alt="${escapeHTML(item.title)}" loading="lazy"></button>`
-    ).join('');
+    const items = (payload.data || []).map(item => {
+      const previewImage = item.images?.fixed_width || item.images?.downsized || item.images?.original;
+      return {
+        url: item.images?.original?.url || item.images?.downsized?.url || item.images?.fixed_width?.url,
+        preview: previewImage?.url,
+        width: Number(previewImage?.width || item.images?.original?.width || 1),
+        height: Number(previewImage?.height || item.images?.original?.height || 1),
+        title: item.title || 'GIF'
+      };
+    }).filter(item => item.url && item.preview);
     const oldLoader = results.querySelector('.gif-load-more');
     if (oldLoader) oldLoader.remove();
-    if (append) {
-      if (html) results.insertAdjacentHTML('beforeend', html);
-    } else {
-      results.innerHTML = html || '<div class="empty" style="column-span:all">ไม่พบ GIF ลองค้นหาคำอื่น</div>';
+    let masonry = results.querySelector('.gif-masonry');
+    if (!append) {
+      results.innerHTML = '';
+      if (items.length) {
+        masonry = document.createElement('div');
+        masonry.className = 'gif-masonry';
+        for (let i = 0; i < 4; i++) {
+          const column = document.createElement('div');
+          column.className = 'gif-masonry-column';
+          column.dataset.heightWeight = '0';
+          masonry.appendChild(column);
+        }
+        results.appendChild(masonry);
+      } else {
+        results.innerHTML = '<div class="empty">ไม่พบ GIF ลองค้นหาคำอื่น</div>';
+      }
+    }
+    if (items.length && masonry) {
+      items.forEach(item => {
+        const column = Array.from(masonry.children).reduce((shortest, current) =>
+          Number(current.dataset.heightWeight) < Number(shortest.dataset.heightWeight) ? current : shortest
+        );
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'gif-result';
+        button.dataset.gifUrl = item.url;
+        button.title = 'เลือก GIF';
+        const img = document.createElement('img');
+        img.src = item.preview;
+        img.alt = item.title;
+        img.loading = 'lazy';
+        img.width = item.width;
+        img.height = item.height;
+        button.appendChild(img);
+        column.appendChild(button);
+        column.dataset.heightWeight = String(Number(column.dataset.heightWeight) + item.height / Math.max(1, item.width));
+      });
     }
     gifSearchOffset += (payload.data || []).length;
     const total = Number(payload.pagination?.total_count || 0);
