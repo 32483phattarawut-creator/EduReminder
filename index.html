@@ -3526,7 +3526,7 @@ function getGroupMessageGifUrl(body) {
   const url = body.slice(4).trim();
   try {
     const parsed = new URL(url);
-    return parsed.protocol === 'https:' && /(^|\\.)giphy\\.com$/i.test(parsed.hostname) ? parsed.href : null;
+    return parsed.protocol === 'https:' && (parsed.hostname === 'giphy.com' || parsed.hostname.endsWith('.giphy.com')) ? parsed.href : null;
   } catch (_) { return null; }
 }
 
