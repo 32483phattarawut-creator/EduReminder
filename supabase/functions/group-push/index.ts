@@ -48,6 +48,7 @@ Deno.serve(async (req) => {
       .select("endpoint,subscription")
       .eq("user_id", item.recipient_user_id);
     if (subError) { failed++; continue; }
+    let itemFailed = false;
 
     for (const sub of subscriptions || []) {
       try {
@@ -65,17 +66,20 @@ Deno.serve(async (req) => {
           removed++;
         } else {
           failed++;
+          itemFailed = true;
           console.error("Web Push delivery failed", status || "", err?.message || err);
         }
       }
     }
 
-    const { error: markError } = await db
-      .from("study_group_notifications")
-      .update({ push_sent_at: new Date().toISOString() })
-      .eq("id", item.id)
-      .is("push_sent_at", null);
-    if (markError) { failed++; console.error("Could not mark push as processed", markError.message); }
+    if (!itemFailed) {
+      const { error: markError } = await db
+        .from("study_group_notifications")
+        .update({ push_sent_at: new Date().toISOString() })
+        .eq("id", item.id)
+        .is("push_sent_at", null);
+      if (markError) { failed++; console.error("Could not mark push as processed", markError.message); }
+    }
   }
 
   return Response.json({ success: true, processed: notifications?.length || 0, sent, failed, removed }, { headers: corsHeaders });
