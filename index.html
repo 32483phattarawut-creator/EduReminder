@@ -3318,7 +3318,7 @@ async function loadActiveGroupContent() {
   try {
     const [membersResult, tasksResult, announcementsResult, messagesResult] = await Promise.all([
       supabaseClient.from('study_group_members').select('user_id,display_name,role').eq('group_id', groupId).order('joined_at'),
-      supabaseClient.from('study_group_tasks').select('id,title,subject,task_type,description,due_at,notify_at,status,priority,created_by,assigned_to').eq('group_id', groupId).order('due_at', { ascending: true, nullsFirst: false }),
+      supabaseClient.from('study_group_tasks').select('id,title,subject,task_type,description,due_at,status,priority,created_by,assigned_to').eq('group_id', groupId).order('due_at', { ascending: true, nullsFirst: false }),
       supabaseClient.from('study_group_announcements').select('id,title,body,author_id,created_at').eq('group_id', groupId).order('created_at', { ascending: false }).limit(30),
       supabaseClient.from('study_group_messages').select('id,sender_id,sender_name,body,created_at').eq('group_id', groupId).order('created_at', { ascending: true }).limit(500)
     ]);
