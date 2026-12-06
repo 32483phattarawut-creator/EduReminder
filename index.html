@@ -3460,7 +3460,7 @@ function renderDashboard() {
 
   const upcoming = tasks
     .filter(t => !t.completed)
-    .sort((a, b) => a.date.localeCompare(b.date))
+    .sort((a, b) => ({urgent:0,normal:1,study:2,whenever:3}[a.priority || 'normal'] - {urgent:0,normal:1,study:2,whenever:3}[b.priority || 'normal']) || a.date.localeCompare(b.date))
     .slice(0, 5);
 
   document.getElementById('upcomingTasks').innerHTML =
@@ -3492,7 +3492,7 @@ function renderTasks() {
 
   filtered.sort((a, b) => {
     if (a.completed !== b.completed) return a.completed ? 1 : -1;
-    return a.date.localeCompare(b.date);
+    return ({urgent:0,normal:1,study:2,whenever:3}[a.priority || 'normal'] - {urgent:0,normal:1,study:2,whenever:3}[b.priority || 'normal']) || a.date.localeCompare(b.date);
   });
 
   document.getElementById('allTasks').innerHTML =
@@ -3539,7 +3539,7 @@ function renderDashboardCalendar() {
     else { day=i-firstDay+1; dateString=getLocalDateString(new Date(year,month,day)); }
     const isToday = dateString === getLocalDateString(new Date());
     const dayTasks = tasks.filter(t => t.date === dateString);
-    html += `<div class="calendar-cell ${muted?'muted-cell':''} ${isToday?'today-cell':''} ${dateString===dashboardSelectedDate?'selected-cell':''}" data-date="${dateString}" onclick="selectDashboardCalendarDate('${dateString}')"><div>${day}</div>${dayTasks.slice(0,2).map(t=>`<div class="calendar-event">${escapeHTML(t.name)}</div>`).join('')}${dayTasks.length>2?`<div class="muted">+${dayTasks.length-2} งาน</div>`:''}</div>`;
+    html += `<div class="calendar-cell ${muted?'muted-cell':''} ${isToday?'today-cell':''} ${dateString===dashboardSelectedDate?'selected-cell':''}" data-date="${dateString}" onclick="selectDashboardCalendarDate('${dateString}')"><div>${day}</div>${dayTasks.slice(0,2).map(t=>`<div class="calendar-event priority-${t.priority || 'normal'}">${escapeHTML(t.name)}</div>`).join('')}${dayTasks.length>2?`<div class="muted">+${dayTasks.length-2} งาน</div>`:''}</div>`;
   }
   grid.innerHTML = html;
   selectDashboardCalendarDate(dashboardSelectedDate);
