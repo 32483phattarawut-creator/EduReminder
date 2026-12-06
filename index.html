@@ -1026,6 +1026,14 @@ button {
   color: var(--muted);
   line-height: 1.7;
 }
+.calendar-arrow{width:36px;height:36px;padding:0;display:grid;place-items:center;font-size:23px;line-height:1;border-radius:10px}
+.calendar-head{gap:12px}.calendar-month{flex:1;text-align:center}
+.profile-avatar-row{display:flex;align-items:center;gap:16px;margin:8px 0 18px}
+.profile-avatar-preview{width:76px;height:76px;border-radius:50%;background:var(--green-light);color:var(--green-dark);display:grid;place-items:center;overflow:hidden;font-size:25px;font-weight:800;border:2px solid var(--border);flex-shrink:0}
+.profile-avatar-preview img,.sidebar-avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.priority-tag{display:inline-flex;align-items:center;padding:3px 9px;border-radius:20px;font-size:10px;font-weight:700;white-space:nowrap}
+.priority-urgent{background:#fee2e2;color:#b91c1c}.priority-normal{background:#fef3c7;color:#92400e}.priority-whenever{background:#dcfce7;color:#166534}.priority-study{background:#f3e8ff;color:#7e22ce}
+.calendar-event.priority-urgent{background:#dc2626;color:#fff}.calendar-event.priority-normal{background:#eab308;color:#422006}.calendar-event.priority-whenever{background:#16a34a;color:#fff}.calendar-event.priority-study{background:#9333ea;color:#fff}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -1355,9 +1363,9 @@ button {
   <section class="page" id="calendar">
     <div class="panel">
       <div class="calendar-head">
-        <button class="btn btn-outline" onclick="changeMonth(-1)">ก่อนหน้า</button>
+        <button class="btn btn-outline calendar-arrow" type="button" onclick="changeMonth(-1)" aria-label="เดือนก่อนหน้า" title="เดือนก่อนหน้า">&lt;</button>
         <div class="calendar-month" id="calendarMonth"></div>
-        <button class="btn btn-outline" onclick="changeMonth(1)">ถัดไป</button>
+        <button class="btn btn-outline calendar-arrow" type="button" onclick="changeMonth(1)" aria-label="เดือนถัดไป" title="เดือนถัดไป">&gt;</button>
       </div>
       <div class="calendar-grid" id="calendarGrid"></div>
     </div>
