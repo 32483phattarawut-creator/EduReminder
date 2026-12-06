@@ -2883,6 +2883,21 @@ function typeClass(type) {
 /* STUDY GROUPS */
 let activeStudyGroupId = null;
 let studyGroups = [];
+let activeStudyGroupChannel = null;
+
+function subscribeToActiveStudyGroup(groupId) {
+  if (activeStudyGroupChannel) {
+    supabaseClient.removeChannel(activeStudyGroupChannel);
+    activeStudyGroupChannel = null;
+  }
+  activeStudyGroupChannel = supabaseClient
+    .channel('study-group-' + groupId)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'study_group_messages', filter: 'group_id=eq.' + groupId }, () => loadActiveGroupContent())
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'study_group_tasks', filter: 'group_id=eq.' + groupId }, () => loadActiveGroupContent())
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'study_group_announcements', filter: 'group_id=eq.' + groupId }, () => loadActiveGroupContent())
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'study_group_members', filter: 'group_id=eq.' + groupId }, () => loadActiveGroupContent())
+    .subscribe();
+}
 
 function showGroupsMessage(message, isError = false) {
   const el = document.getElementById('groupsMessage');
@@ -2994,7 +3009,10 @@ document.getElementById('joinGroupForm').addEventListener('submit', async event 
 async function openStudyGroup(groupId, refreshList = true) {
   const group = studyGroups.find(item => item.id === groupId);
   if (!group) return;
-  activeStudyGroupId = groupId;
+  if (activeStudyGroupId !== groupId || !activeStudyGroupChannel) {
+    activeStudyGroupId = groupId;
+    subscribeToActiveStudyGroup(groupId);
+  }
   document.getElementById('activeStudyGroup').hidden = false;
   document.getElementById('activeGroupName').textContent = group.name;
   document.getElementById('activeGroupDescription').textContent = group.description || 'ไม่มีคำอธิบาย';
@@ -3098,6 +3116,10 @@ async function leaveActiveStudyGroup() {
   const { error } = await supabaseClient.rpc('leave_study_group', { p_group_id: activeStudyGroupId });
   if (error) { showGroupsMessage('ออกจากกลุ่มไม่สำเร็จ: ' + error.message, true); return; }
   activeStudyGroupId = null;
+  if (activeStudyGroupChannel) {
+    await supabaseClient.removeChannel(activeStudyGroupChannel);
+    activeStudyGroupChannel = null;
+  }
   document.getElementById('activeStudyGroup').hidden = true;
   showGroupsMessage('ออกจากกลุ่มเรียบร้อยแล้ว');
   await loadStudyGroups();
