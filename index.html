@@ -962,6 +962,14 @@ button {
 .group-chat-message small{display:block;color:var(--muted);font-size:10px;margin-bottom:3px}
 @media(max-width:650px){.groups-actions{grid-template-columns:1fr}.group-inline-form{flex-wrap:wrap}.group-inline-form .field{flex-basis:100%}}
 
+.group-workspace-header{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}
+.group-workspace-heading{display:flex;flex-direction:column;gap:14px;min-width:0}
+.group-workspace-actions{display:flex;gap:8px;flex-wrap:wrap}
+.group-tabs{display:flex;gap:8px;overflow-x:auto;padding:3px 0 12px;margin-bottom:4px;border-bottom:1px solid var(--border)}
+.group-tab{flex:0 0 auto;border:1px solid var(--border);border-radius:10px;padding:9px 18px;background:var(--white);color:var(--muted);font-weight:600}
+.group-tab:hover,.group-tab.active{background:var(--green-light);border-color:var(--green);color:var(--green-dark)}
+.group-tab-panel[hidden]{display:none!important}
+@media(max-width:600px){.group-workspace-header{flex-direction:column}.group-workspace-actions{width:100%}.group-workspace-actions .btn{flex:1}.group-tab{padding:9px 14px}}
 /* AUTH */
 .auth-screen {
   min-height: 100vh; display: flex; align-items: center; justify-content: center;
@@ -1470,87 +1478,36 @@ button {
 
 
   <section class="page" id="groups">
-    <div class="panel">
-      <div class="panel-header">
-        <div>
-          <h3 class="panel-title">กลุ่มเรียนของฉัน</h3>
-          <div class="muted">สร้างห้องหรือเข้าร่วมกลุ่มด้วย Passcode เพื่อทำงานร่วมกัน</div>
+    <div id="studyGroupsOverview">
+      <div class="panel">
+        <div class="panel-header"><div><h3 class="panel-title">กลุ่มเรียนของฉัน</h3><div class="muted">สร้างห้องหรือเข้าร่วมกลุ่มด้วย Passcode เพื่อทำงานร่วมกัน</div></div></div>
+        <div class="groups-actions">
+          <form id="createGroupForm" class="group-form"><h4>สร้างกลุ่มใหม่</h4><input class="field" id="newGroupName" maxlength="60" required placeholder="ชื่อกลุ่ม เช่น ห้องเรียน ม.2/1"><textarea class="field" id="newGroupDescription" maxlength="500" rows="2" placeholder="คำอธิบายกลุ่ม (ไม่บังคับ)"></textarea><button class="btn btn-primary" type="submit">สร้างกลุ่มและ Passcode</button></form>
+          <form id="joinGroupForm" class="group-form"><h4>เข้าร่วมกลุ่ม</h4><input class="field" id="joinGroupPasscode" maxlength="8" minlength="8" required autocomplete="off" placeholder="กรอก Passcode 8 ตัว"><button class="btn btn-outline" type="submit">เข้าร่วมกลุ่ม</button></form>
         </div>
+        <div class="auth-message" id="groupsMessage" role="status"></div>
+        <div id="newGroupCodePanel" class="group-code-panel" hidden><strong>Passcode สำหรับเชิญสมาชิก</strong><div class="group-code" id="newGroupCode"></div><div class="muted">โปรดบันทึกหรือส่งรหัสนี้ให้สมาชิก รหัสจะแสดงครั้งนี้เท่านั้น</div></div>
       </div>
-      <div class="groups-actions">
-        <form id="createGroupForm" class="group-form">
-          <h4>สร้างกลุ่มใหม่</h4>
-          <input class="field" id="newGroupName" maxlength="60" required placeholder="ชื่อกลุ่ม เช่น ห้องเรียน ม.2/1">
-          <textarea class="field" id="newGroupDescription" maxlength="500" rows="2" placeholder="คำอธิบายกลุ่ม (ไม่บังคับ)"></textarea>
-          <button class="btn btn-primary" type="submit">สร้างกลุ่มและ Passcode</button>
-        </form>
-        <form id="joinGroupForm" class="group-form">
-          <h4>เข้าร่วมกลุ่ม</h4>
-          <input class="field" id="joinGroupPasscode" maxlength="8" minlength="8" required autocomplete="off" placeholder="กรอก Passcode 8 ตัว">
-          <button class="btn btn-outline" type="submit">เข้าร่วมกลุ่ม</button>
-        </form>
-      </div>
-      <div class="auth-message" id="groupsMessage" role="status"></div>
-      <div id="newGroupCodePanel" class="group-code-panel" hidden>
-        <strong>Passcode สำหรับเชิญสมาชิก</strong>
-        <div class="group-code" id="newGroupCode"></div>
-        <div class="muted">โปรดบันทึกหรือส่งรหัสนี้ให้สมาชิก รหัสจะแสดงครั้งนี้เท่านั้น</div>
+      <div class="panel">
+        <div class="panel-header"><div><h3 class="panel-title">กลุ่มที่เข้าร่วม</h3><div class="muted">กดชื่อกลุ่มเพื่อเปิดพื้นที่ทำงานของกลุ่ม</div></div><button class="btn btn-outline" type="button" onclick="loadStudyGroups()">รีเฟรช</button></div>
+        <div id="studyGroupList" class="study-group-list"><div class="empty">กำลังโหลดกลุ่ม...</div></div>
       </div>
     </div>
-    <div class="panel">
-      <div class="panel-header">
-        <div>
-          <h3 class="panel-title">กลุ่มที่เข้าร่วม</h3>
-          <div class="muted">เลือกกลุ่มเพื่อดูงาน ประกาศ และแชต</div>
-        </div>
-        <button class="btn btn-outline" type="button" onclick="loadStudyGroups()">รีเฟรช</button>
+    <div id="activeStudyGroup" class="group-workspace" hidden>
+      <div class="panel group-workspace-header">
+        <div class="group-workspace-heading"><button class="btn btn-outline" type="button" onclick="backToStudyGroups()">← กลับไปกลุ่มที่เข้าร่วม</button><div><h3 class="panel-title" id="activeGroupName">กลุ่มเรียน</h3><div class="muted" id="activeGroupDescription"></div></div></div>
+        <div class="group-workspace-actions"><button class="btn btn-danger" id="deleteStudyGroupButton" type="button" onclick="deleteActiveStudyGroup()" hidden>ลบกลุ่ม</button><button class="btn btn-danger" type="button" onclick="leaveActiveStudyGroup()">ออกจากกลุ่ม</button></div>
       </div>
-      <div id="studyGroupList" class="study-group-list"><div class="empty">กำลังโหลดกลุ่ม...</div></div>
-    </div>
-    <div id="activeStudyGroup" hidden>
-      <div class="panel">
-        <div class="panel-header">
-          <div>
-            <h3 class="panel-title" id="activeGroupName">กลุ่มเรียน</h3>
-            <div class="muted" id="activeGroupDescription"></div>
-          </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <button class="btn btn-danger" id="deleteStudyGroupButton" type="button" onclick="deleteActiveStudyGroup()" hidden>ลบกลุ่ม</button>
-            <button class="btn btn-danger" type="button" onclick="leaveActiveStudyGroup()">ออกจากกลุ่ม</button>
-          </div>
-        </div>
-        <div class="group-members" id="activeGroupMembers"></div>
-      </div>
-      <div class="panel">
-        <div class="panel-header"><h3 class="panel-title">งานของกลุ่ม</h3></div>
-        <form id="groupTaskForm" class="group-inline-form">
-          <input class="field" id="groupTaskTitle" maxlength="160" required placeholder="ชื่องานหรือกิจกรรม">
-          <select class="field" id="groupTaskPriority"><option value="urgent">ด่วนมาก</option><option value="normal" selected>ปกติ</option><option value="whenever">ไม่เร่งด่วน</option><option value="study">อ่านสอบ</option></select>
-          <input class="field" id="groupTaskDue" type="datetime-local">
-          <button class="btn btn-primary" type="submit">เพิ่มงาน</button>
-        </form>
-        <div id="groupTasksList" class="group-content-list"></div>
-      </div>
-      <div class="panel">
-        <div class="panel-header"><h3 class="panel-title">กระดานประกาศ</h3></div>
-        <form id="groupAnnouncementForm" class="group-form">
-          <input class="field" id="groupAnnouncementTitle" maxlength="160" required placeholder="หัวข้อประกาศ">
-          <textarea class="field" id="groupAnnouncementBody" rows="3" maxlength="5000" required placeholder="รายละเอียดประกาศ"></textarea>
-          <button class="btn btn-primary" type="submit">โพสต์ประกาศ</button>
-        </form>
-        <div id="groupAnnouncementsList" class="group-content-list"></div>
-      </div>
-      <div class="panel">
-        <div class="panel-header">
-          <div><h3 class="panel-title">แชตกลุ่ม</h3><div class="muted">ข้อความจะแสดงให้สมาชิกในกลุ่มนี้เท่านั้น</div></div>
-          <button class="btn btn-outline" type="button" onclick="loadActiveGroupContent()">รีเฟรชแชต</button>
-        </div>
-        <div id="groupChatMessages" class="group-chat-messages"></div>
-        <form id="groupChatForm" class="group-inline-form">
-          <input class="field" id="groupChatInput" maxlength="2000" required placeholder="พิมพ์ข้อความ...">
-          <button class="btn btn-primary" type="submit">ส่ง</button>
-        </form>
-      </div>
+      <nav class="group-tabs" aria-label="เมนูภายในกลุ่ม">
+        <button type="button" class="group-tab active" data-group-tab="chat" aria-selected="true" onclick="showGroupTab('chat')">แชท</button>
+        <button type="button" class="group-tab" data-group-tab="tasks" aria-selected="false" onclick="showGroupTab('tasks')">งาน</button>
+        <button type="button" class="group-tab" data-group-tab="announcements" aria-selected="false" onclick="showGroupTab('announcements')">ประกาศ</button>
+        <button type="button" class="group-tab" data-group-tab="members" aria-selected="false" onclick="showGroupTab('members')">สมาชิก</button>
+      </nav>
+      <section class="group-tab-panel" id="groupTabChat"><div class="panel"><div class="panel-header"><div><h3 class="panel-title">แชทกลุ่ม</h3><div class="muted">ข้อความจะแสดงให้สมาชิกในกลุ่มนี้เท่านั้น</div></div><button class="btn btn-outline" type="button" onclick="loadActiveGroupContent()">รีเฟรชแชต</button></div><div id="groupChatMessages" class="group-chat-messages"></div><form id="groupChatForm" class="group-inline-form"><input class="field" id="groupChatInput" maxlength="2000" required placeholder="พิมพ์ข้อความ..."><button class="btn btn-primary" type="submit">ส่ง</button></form></div></section>
+      <section class="group-tab-panel" id="groupTabTasks" hidden><div class="panel"><div class="panel-header"><h3 class="panel-title">งานของกลุ่ม</h3></div><form id="groupTaskForm" class="group-inline-form"><input class="field" id="groupTaskTitle" maxlength="160" required placeholder="ชื่องานหรือกิจกรรม"><select class="field" id="groupTaskPriority"><option value="urgent">ด่วนมาก</option><option value="normal" selected>ปกติ</option><option value="whenever">ไม่เร่งด่วน</option><option value="study">อ่านสอบ</option></select><input class="field" id="groupTaskDue" type="datetime-local"><button class="btn btn-primary" type="submit">เพิ่มงาน</button></form><div id="groupTasksList" class="group-content-list"></div></div></section>
+      <section class="group-tab-panel" id="groupTabAnnouncements" hidden><div class="panel"><div class="panel-header"><h3 class="panel-title">กระดานประกาศ</h3></div><form id="groupAnnouncementForm" class="group-form"><input class="field" id="groupAnnouncementTitle" maxlength="160" required placeholder="หัวข้อประกาศ"><textarea class="field" id="groupAnnouncementBody" rows="3" maxlength="5000" required placeholder="รายละเอียดประกาศ"></textarea><button class="btn btn-primary" type="submit">โพสต์ประกาศ</button></form><div id="groupAnnouncementsList" class="group-content-list"></div></div></section>
+      <section class="group-tab-panel" id="groupTabMembers" hidden><div class="panel"><div class="panel-header"><h3 class="panel-title">สมาชิกในกลุ่ม</h3></div><div class="group-members" id="activeGroupMembers"></div></div></section>
     </div>
   </section>
 
@@ -3089,6 +3046,7 @@ async function loadStudyGroups() {
       studyGroups = [];
       list.innerHTML = '<div class="empty">ยังไม่มีกลุ่มเรียน สร้างกลุ่มหรือเข้าร่วมด้วย Passcode ได้เลย</div>';
       document.getElementById('activeStudyGroup').hidden = true;
+      document.getElementById('studyGroupsOverview').hidden = false;
       activeStudyGroupId = null;
       return;
     }
@@ -3109,6 +3067,7 @@ async function loadStudyGroups() {
       await openStudyGroup(activeStudyGroupId, false);
     } else {
       document.getElementById('activeStudyGroup').hidden = true;
+      document.getElementById('studyGroupsOverview').hidden = false;
     }
   } catch (error) {
     list.innerHTML = '<div class="empty">โหลดกลุ่มไม่สำเร็จ</div>';
@@ -3175,15 +3134,37 @@ async function openStudyGroup(groupId, refreshList = true) {
     activeStudyGroupId = groupId;
     subscribeToActiveStudyGroup(groupId);
   }
+  document.getElementById('studyGroupsOverview').hidden = true;
   document.getElementById('activeStudyGroup').hidden = false;
   document.getElementById('activeGroupName').textContent = group.name;
   document.getElementById('activeGroupDescription').textContent = group.description || 'ไม่มีคำอธิบาย';
+  document.getElementById('deleteStudyGroupButton').hidden = group.role !== 'owner';
   if (refreshList) {
     document.querySelectorAll('.study-group-card').forEach((card, index) => {
       card.classList.toggle('active', studyGroups[index]?.id === groupId);
     });
   }
+  showGroupTab('chat');
   await loadActiveGroupContent();
+}
+
+function showGroupTab(tab) {
+  const allowed = ['chat', 'tasks', 'announcements', 'members'];
+  const selected = allowed.includes(tab) ? tab : 'chat';
+  document.querySelectorAll('[data-group-tab]').forEach(button => {
+    const active = button.dataset.groupTab === selected;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-selected', String(active));
+  });
+  allowed.forEach(name => {
+    const panel = document.getElementById('groupTab' + name[0].toUpperCase() + name.slice(1));
+    if (panel) panel.hidden = name !== selected;
+  });
+}
+
+function backToStudyGroups() {
+  document.getElementById('activeStudyGroup').hidden = true;
+  document.getElementById('studyGroupsOverview').hidden = false;
 }
 
 async function loadActiveGroupContent() {
@@ -3300,6 +3281,7 @@ async function deleteActiveStudyGroup() {
   }
   activeStudyGroupId = null;
   document.getElementById('activeStudyGroup').hidden = true;
+  document.getElementById('studyGroupsOverview').hidden = false;
   showGroupsMessage('ลบกลุ่มเรียบร้อยแล้ว');
   await loadStudyGroups();
 }
@@ -3314,6 +3296,7 @@ async function leaveActiveStudyGroup() {
     activeStudyGroupChannel = null;
   }
   document.getElementById('activeStudyGroup').hidden = true;
+  document.getElementById('studyGroupsOverview').hidden = false;
   showGroupsMessage('ออกจากกลุ่มเรียบร้อยแล้ว');
   await loadStudyGroups();
 }
