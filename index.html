@@ -1507,6 +1507,16 @@ button {
         </div>
       </div>
 
+      <div class="profile-avatar-row">
+        <div class="profile-avatar-preview" id="profileAvatarPreview">U</div>
+        <div>
+          <div class="setting-title">รูปโปรไฟล์</div>
+          <div class="muted">เลือกรูป JPG, PNG หรือ WebP ขนาดไม่เกิน 3 MB</div>
+          <label class="btn btn-outline" for="profileAvatarInput" style="margin-top:9px;cursor:pointer">เปลี่ยนรูปโปรไฟล์</label>
+          <input id="profileAvatarInput" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+          <div class="muted" id="profileAvatarMessage" role="status" style="margin-top:6px"></div>
+        </div>
+      </div>
       <div class="setting-row">
         <div>
           <div class="setting-title">อีเมลปัจจุบัน</div>
@@ -1813,7 +1823,11 @@ function updateSidebarUser() {
   if (!nameEl || !avatarEl) return;
   const label = currentUser?.user_metadata?.display_name || currentUser?.email || 'ผู้ใช้งาน';
   nameEl.textContent = label;
-  avatarEl.textContent = String(label).trim().charAt(0).toUpperCase() || 'U';
+  const avatarUrl = currentUser?.user_metadata?.avatar_url;
+  const initial = escapeHTML(String(label).trim().charAt(0).toUpperCase() || 'U');
+  avatarEl.innerHTML = avatarUrl ? `<img src="${escapeHTML(avatarUrl)}" alt="รูปโปรไฟล์">` : initial;
+  const preview = document.getElementById('profileAvatarPreview');
+  if (preview) preview.innerHTML = avatarUrl ? `<img src="${escapeHTML(avatarUrl)}" alt="รูปโปรไฟล์">` : initial;
 }
 
 const pageInfo = {
@@ -2031,6 +2045,43 @@ document.getElementById('welcomeContinueButton')
 
 
 /* USER ACCOUNT */
+document.getElementById('profileAvatarInput').addEventListener('change', async event => {
+  const file = event.target.files?.[0];
+  const message = document.getElementById('profileAvatarMessage');
+  if (!file || !currentUser) return;
+  if (!['image/jpeg','image/png','image/webp'].includes(file.type)) {
+    message.textContent = 'รองรับเฉพาะ JPG, PNG หรือ WebP';
+    event.target.value = '';
+    return;
+  }
+  if (file.size > 3 * 1024 * 1024) {
+    message.textContent = 'ไฟล์รูปต้องมีขนาดไม่เกิน 3 MB';
+    event.target.value = '';
+    return;
+  }
+  message.textContent = 'กำลังอัปโหลดรูป...';
+  const ext = file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg';
+  const path = currentUser.id + '/' + Date.now() + '.' + ext;
+  try {
+    const { error: uploadError } = await supabaseClient.storage.from('avatars').upload(path, file, {
+      cacheControl: '3600', upsert: false, contentType: file.type
+    });
+    if (uploadError) throw uploadError;
+    const { data } = supabaseClient.storage.from('avatars').getPublicUrl(path);
+    const { data: updated, error: updateError } = await supabaseClient.auth.updateUser({
+      data: { ...currentUser.user_metadata, avatar_url: data.publicUrl }
+    });
+    if (updateError) throw updateError;
+    currentUser = updated.user;
+    updateSidebarUser();
+    message.textContent = 'เปลี่ยนรูปโปรไฟล์เรียบร้อยแล้ว';
+  } catch (error) {
+    message.textContent = 'เปลี่ยนรูปไม่สำเร็จ: ' + error.message;
+  } finally {
+    event.target.value = '';
+  }
+});
+
 document.getElementById('profileNameForm').addEventListener('submit', async event => {
   event.preventDefault();
   if (!currentUser) return;
@@ -2457,6 +2508,7 @@ async function initializeApp(user) {
   const profileStatus = document.getElementById('profileEmailStatus');
   if (profileEmail) profileEmail.textContent = user.email || '-';
   if (profileName) profileName.value = user.user_metadata?.display_name || '';
+  updateSidebarUser();
   if (profileStatus) profileStatus.textContent = user.email_confirmed_at
     ? 'ยืนยันอีเมลแล้ว'
     : 'ยังไม่ได้ยืนยันอีเมล';
