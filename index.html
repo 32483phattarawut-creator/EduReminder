@@ -1116,6 +1116,23 @@ button {
 .priority-tag::before{content:"";width:7px;height:7px;border-radius:50%;display:inline-block;background:currentColor;flex-shrink:0}
 .priority-urgent{background:#fee2e2;color:#b91c1c}.priority-normal{background:#fef3c7;color:#92400e}.priority-whenever{background:#dcfce7;color:#166534}.priority-study{background:#f3e8ff;color:#7e22ce}
 .calendar-event.priority-urgent{background:#dc2626;color:#fff}.calendar-event.priority-normal{background:#eab308;color:#422006}.calendar-event.priority-whenever{background:#16a34a;color:#fff}.calendar-event.priority-study{background:#9333ea;color:#fff}
+
+/* Group GIF picker + invite link */
+.group-chat-composer{align-items:center}
+.group-gif-button{white-space:nowrap}
+.gif-picker-backdrop{position:fixed;inset:0;z-index:180;background:#15251c88;display:none;align-items:center;justify-content:center;padding:16px}
+.gif-picker-backdrop.show{display:flex}
+.gif-picker{width:min(760px,100%);max-height:88vh;overflow:hidden;background:var(--white);border:1px solid var(--border);border-radius:18px;box-shadow:0 18px 60px #0003;display:flex;flex-direction:column}
+.gif-picker-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:17px 18px;border-bottom:1px solid var(--border)}
+.gif-picker-search{display:flex;gap:8px;padding:14px 18px}
+.gif-picker-search .field{flex:1;min-width:0}
+.gif-picker-results{padding:0 18px 18px;overflow:auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.gif-result{border:1px solid var(--border);background:var(--bg);padding:0;border-radius:10px;overflow:hidden;aspect-ratio:1.2;cursor:pointer}
+.gif-result img{width:100%;height:100%;object-fit:cover;display:block}
+.gif-picker-foot{padding:9px 18px;color:var(--muted);font-size:11px;border-top:1px solid var(--border)}
+.group-chat-gif{display:block;width:min(260px,100%);max-height:220px;object-fit:contain;border-radius:10px;margin-top:7px;background:var(--bg)}
+@media(max-width:520px){.gif-picker-results{grid-template-columns:repeat(2,minmax(0,1fr))}.group-chat-composer .field{flex:1 1 100%}.group-gif-button{flex:1}}
+
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -1524,7 +1541,7 @@ button {
     <div id="activeStudyGroup" class="group-workspace" hidden>
       <div class="panel group-workspace-header">
         <div class="group-workspace-heading"><button class="btn btn-outline" type="button" onclick="backToStudyGroups()">← กลับไปกลุ่มที่เข้าร่วม</button><div><h3 class="panel-title" id="activeGroupName">กลุ่มเรียน</h3><div class="muted" id="activeGroupDescription"></div></div></div>
-        <div class="group-workspace-actions"><button class="btn btn-danger" id="deleteStudyGroupButton" type="button" onclick="deleteActiveStudyGroup()" hidden>ลบกลุ่ม</button><button class="btn btn-danger" type="button" onclick="leaveActiveStudyGroup()">ออกจากกลุ่ม</button></div>
+        <div class="group-workspace-actions"><button class="btn btn-outline" id="createGroupInviteButton" type="button" onclick="createStudyGroupInvite()">ลิงก์เชิญ</button><button class="btn btn-danger" id="deleteStudyGroupButton" type="button" onclick="deleteActiveStudyGroup()" hidden>ลบกลุ่ม</button><button class="btn btn-danger" type="button" onclick="leaveActiveStudyGroup()">ออกจากกลุ่ม</button></div>
       </div>
       <nav class="group-tabs" aria-label="เมนูภายในกลุ่ม">
         <button type="button" class="group-tab active" data-group-tab="chat" aria-selected="true" onclick="showGroupTab('chat')">แชท</button>
@@ -1532,7 +1549,7 @@ button {
         <button type="button" class="group-tab" data-group-tab="announcements" aria-selected="false" onclick="showGroupTab('announcements')">ประกาศ</button>
         <button type="button" class="group-tab" data-group-tab="members" aria-selected="false" onclick="showGroupTab('members')">สมาชิก</button>
       </nav>
-      <section class="group-tab-panel" id="groupTabChat"><div class="panel group-chat-panel"><div class="panel-header"><div><h3 class="panel-title">แชทกลุ่ม</h3><div class="muted">พื้นที่สนทนาของสมาชิกในกลุ่ม</div></div><button class="btn btn-outline" type="button" onclick="loadActiveGroupContent()">รีเฟรชแชต</button></div><div id="groupChatMessages" class="group-chat-messages" aria-live="polite" aria-label="ข้อความในแชทกลุ่ม"></div><form id="groupChatForm" class="group-inline-form group-chat-composer"><input class="field" id="groupChatInput" maxlength="2000" required autocomplete="off" placeholder="พิมพ์ข้อความถึงสมาชิก..."><button class="btn btn-primary" type="submit">ส่ง</button></form></div></section>
+      <section class="group-tab-panel" id="groupTabChat"><div class="panel group-chat-panel"><div class="panel-header"><div><h3 class="panel-title">แชทกลุ่ม</h3><div class="muted">พื้นที่สนทนาของสมาชิกในกลุ่ม</div></div><button class="btn btn-outline" type="button" onclick="loadActiveGroupContent()">รีเฟรชแชต</button></div><div id="groupChatMessages" class="group-chat-messages" aria-live="polite" aria-label="ข้อความในแชทกลุ่ม"></div><form id="groupChatForm" class="group-inline-form group-chat-composer"><input class="field" id="groupChatInput" maxlength="2000" autocomplete="off" placeholder="พิมพ์ข้อความถึงสมาชิก..."><button class="btn btn-outline group-gif-button" type="button" onclick="openGifPicker()">GIF</button><button class="btn btn-primary" type="submit">ส่ง</button></form></div></section>
       <section class="group-tab-panel" id="groupTabTasks" hidden>
         <div class="panel">
           <div class="panel-header"><div><h3 class="panel-title">งานของกลุ่ม</h3><div class="muted">เพิ่มรายละเอียด กำหนดส่ง และมอบหมายงานให้สมาชิกได้</div></div></div>
@@ -2624,6 +2641,7 @@ async function initializeApp(user) {
     await loadGroupNotifications();
     subscribeToUserGroupNotifications();
     applyDeepLink();
+    await applyGroupInviteDeepLink();
 
     const metadata = user.user_metadata || {};
     const welcome = document.getElementById('welcomeOverlay');
@@ -3284,6 +3302,7 @@ async function openStudyGroup(groupId, refreshList = true) {
   document.getElementById('activeGroupName').textContent = group.name;
   document.getElementById('activeGroupDescription').textContent = group.description || 'ไม่มีคำอธิบาย';
   document.getElementById('deleteStudyGroupButton').hidden = group.role !== 'owner';
+  document.getElementById('createGroupInviteButton').hidden = !['owner','admin'].includes(group.role);
   if (refreshList) {
     document.querySelectorAll('.study-group-card').forEach((card, index) => {
       card.classList.toggle('active', studyGroups[index]?.id === groupId);
@@ -3363,11 +3382,16 @@ async function loadActiveGroupContent() {
     `).join('') || '<div class="empty">ยังไม่มีประกาศ</div>';
 
     const chat = document.getElementById('groupChatMessages');
-    chat.innerHTML = (messagesResult.data || []).map(message => `
-      <div class="group-chat-message ${message.sender_id === currentUser.id ? 'mine' : ''}">
+    chat.innerHTML = (messagesResult.data || []).map(message => {
+      const gifUrl = getGroupMessageGifUrl(message.body);
+      const content = gifUrl
+        ? `<img class="group-chat-gif" src="${escapeHTML(gifUrl)}" alt="GIF ที่ส่งในแชต" loading="lazy">`
+        : escapeHTML(message.body).replace(/\\n/g, '<br>');
+      return `<div class="group-chat-message ${message.sender_id === currentUser.id ? 'mine' : ''}">
         <small>${escapeHTML(message.sender_name)} · ${new Date(message.created_at).toLocaleString('th-TH')}</small>
-        ${escapeHTML(message.body)}
-      </div>`).join('') || '<div class="empty">ยังไม่มีข้อความ เริ่มทักทายเพื่อนในกลุ่มได้เลย</div>';
+        ${content}
+      </div>`;
+    }).join('') || '<div class="empty">ยังไม่มีข้อความ เริ่มทักทายเพื่อนในกลุ่มได้เลย</div>';
     chat.scrollTop = chat.scrollHeight;
   } catch (error) {
     showGroupsMessage('โหลดข้อมูลกลุ่มไม่สำเร็จ: ' + error.message, true);
@@ -3483,13 +3507,122 @@ document.getElementById('groupChatForm').addEventListener('submit', async event 
   if (!activeStudyGroupId || !currentUser) return;
   const body = document.getElementById('groupChatInput').value.trim();
   if (!body) return;
+  await sendGroupChatBody(body);
+});
+
+const GIPHY_API_KEY = 'PASTE_GIPHY_API_KEY_HERE';
+let gifSearchTerm = '';
+function getGroupMessageGifUrl(body) {
+  if (typeof body !== 'string' || !body.startsWith('GIF:')) return null;
+  const url = body.slice(4).trim();
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === 'https:' && /(^|\\.)giphy\\.com$/i.test(parsed.hostname) ? parsed.href : null;
+  } catch (_) { return null; }
+}
+
+async function sendGroupChatBody(body) {
+  if (!activeStudyGroupId || !currentUser) return;
   const senderName = currentUser.user_metadata?.display_name || currentUser.email?.split('@')[0] || 'สมาชิก';
   const { error } = await supabaseClient.from('study_group_messages').insert({
     group_id: activeStudyGroupId, sender_id: currentUser.id, sender_name: senderName, body
   });
   if (error) { showGroupsMessage('ส่งข้อความไม่สำเร็จ: ' + error.message, true); return; }
-  document.getElementById('groupChatInput').value = '';
+  const input = document.getElementById('groupChatInput');
+  if (input) input.value = '';
   await loadActiveGroupContent();
+}
+
+function openGifPicker() {
+  const modal = document.getElementById('gifPickerBackdrop');
+  if (!modal) return;
+  modal.classList.add('show');
+  modal.setAttribute('aria-hidden','false');
+  document.getElementById('gifSearchInput').focus();
+  if (GIPHY_API_KEY === 'PASTE_GIPHY_API_KEY_HERE') {
+    document.getElementById('gifPickerResults').innerHTML = '<div class="empty" style="grid-column:1/-1">ต้องตั้งค่า GIPHY API Key ก่อน จึงจะค้นหา GIF ได้</div>';
+    return;
+  }
+  searchGroupGifs('');
+}
+function closeGifPicker() {
+  const modal = document.getElementById('gifPickerBackdrop');
+  if (modal) { modal.classList.remove('show'); modal.setAttribute('aria-hidden','true'); }
+}
+async function searchGroupGifs(term) {
+  if (GIPHY_API_KEY === 'PASTE_GIPHY_API_KEY_HERE') return;
+  const results = document.getElementById('gifPickerResults');
+  results.innerHTML = '<div class="empty" style="grid-column:1/-1">กำลังค้นหา GIF...</div>';
+  const endpoint = term
+    ? 'https://api.giphy.com/v1/gifs/search'
+    : 'https://api.giphy.com/v1/gifs/trending';
+  const params = new URLSearchParams({api_key:GIPHY_API_KEY,limit:'24',rating:'g',lang:'th',offset:'0'});
+  if (term) params.set('q',term);
+  try {
+    const response = await fetch(endpoint + '?' + params.toString());
+    if (!response.ok) throw new Error('GIPHY ตอบกลับรหัส ' + response.status);
+    const payload = await response.json();
+    const items = (payload.data || []).map(item => ({
+      url: item.images?.fixed_width?.url || item.images?.downsized?.url || item.images?.original?.url,
+      preview: item.images?.fixed_width_small?.url || item.images?.fixed_width?.url,
+      title: item.title || 'GIF'
+    })).filter(item => item.url && item.preview);
+    results.innerHTML = items.length ? items.map(item =>
+      `<button type="button" class="gif-result" data-gif-url="${escapeHTML(item.url)}" title="เลือก GIF"><img src="${escapeHTML(item.preview)}" alt="${escapeHTML(item.title)}" loading="lazy"></button>`
+    ).join('') : '<div class="empty" style="grid-column:1/-1">ไม่พบ GIF ลองค้นหาคำอื่น</div>';
+  } catch (error) {
+    results.innerHTML = '<div class="empty" style="grid-column:1/-1">ค้นหา GIF ไม่สำเร็จ: ' + escapeHTML(error.message) + '</div>';
+  }
+}
+
+document.getElementById('gifSearchForm').addEventListener('submit', event => {
+  event.preventDefault();
+  gifSearchTerm = document.getElementById('gifSearchInput').value.trim();
+  searchGroupGifs(gifSearchTerm);
+});
+document.getElementById('gifPickerResults').addEventListener('click', async event => {
+  const button = event.target.closest('[data-gif-url]');
+  if (!button || !activeStudyGroupId) return;
+  const url = button.dataset.gifUrl;
+  if (!getGroupMessageGifUrl('GIF:' + url)) { showGroupsMessage('ลิงก์ GIF ไม่ถูกต้อง', true); return; }
+  closeGifPicker();
+  await sendGroupChatBody('GIF:' + url);
+});
+
+document.getElementById('gifPickerBackdrop').addEventListener('click', event => {
+  if (event.target.id === 'gifPickerBackdrop') closeGifPicker();
+});
+
+async function createStudyGroupInvite() {
+  if (!activeStudyGroupId || !currentUser) return;
+  const { data, error } = await supabaseClient.rpc('create_study_group_invite', {
+    p_group_id: activeStudyGroupId, p_expires_in_days: 7, p_max_uses: 25
+  });
+  if (error) { showGroupsMessage('สร้างลิงก์เชิญไม่สำเร็จ: ' + error.message, true); return; }
+  const inviteUrl = new URL(window.location.href);
+  inviteUrl.search = '';
+  inviteUrl.hash = '';
+  inviteUrl.searchParams.set('invite', data);
+  try {
+    await navigator.clipboard.writeText(inviteUrl.toString());
+    showGroupsMessage('คัดลอกลิงก์เชิญแล้ว · ใช้ได้ 7 วัน หรือ 25 ครั้ง');
+  } catch (_) {
+    window.prompt('คัดลอกลิงก์เชิญนี้', inviteUrl.toString());
+  }
+}
+
+async function applyGroupInviteDeepLink() {
+  const params = new URLSearchParams(window.location.search);
+  const token = params.get('invite');
+  if (!token || !currentUser) return;
+  params.delete('invite');
+  const nextUrl = window.location.pathname + (params.toString() ? '?' + params.toString() : '') + window.location.hash;
+  window.history.replaceState({}, '', nextUrl);
+  const { data: groupId, error } = await supabaseClient.rpc('join_study_group_invite', {p_token:token});
+  if (error) { alert('เข้าร่วมกลุ่มจากลิงก์ไม่สำเร็จ: ' + error.message); return; }
+  activeStudyGroupId = groupId;
+  await loadStudyGroups();
+  showGroupsMessage('เข้าร่วมกลุ่มผ่านลิงก์เชิญสำเร็จ');
 });
 
 async function removeStudyGroupMember(userId) {
@@ -4077,6 +4210,16 @@ document.getElementById('todayText').textContent =
 renderAll();
 initializeAuth();
 </script>
+
+
+<div class="gif-picker-backdrop" id="gifPickerBackdrop" aria-hidden="true">
+  <section class="gif-picker" role="dialog" aria-modal="true" aria-labelledby="gifPickerTitle">
+    <div class="gif-picker-head"><strong id="gifPickerTitle">เลือก GIF</strong><button class="btn btn-outline" type="button" onclick="closeGifPicker()">ปิด</button></div>
+    <form class="gif-picker-search" id="gifSearchForm"><input class="field" id="gifSearchInput" maxlength="50" placeholder="ค้นหา GIF เช่น happy, สวัสดี"><button class="btn btn-primary" type="submit">ค้นหา</button></form>
+    <div class="gif-picker-results" id="gifPickerResults"><div class="empty" style="grid-column:1/-1">กำลังเตรียมคลัง GIF...</div></div>
+    <div class="gif-picker-foot">Powered By GIPHY · เลือก GIF เพื่อส่งเข้าแชตกลุ่ม</div>
+  </section>
+</div>
 
 </body>
 </html>
