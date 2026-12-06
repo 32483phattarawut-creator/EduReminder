@@ -961,7 +961,7 @@ button {
 .group-chat-message.mine{align-self:flex-end;background:var(--green-light)}
 .group-chat-message small{display:block;color:var(--muted);font-size:10px;margin-bottom:3px}
 .group-task-form{padding:14px;border:1px solid var(--border);border-radius:12px;background:var(--bg);margin-bottom:18px}
-.group-task-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.group-task-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .group-task-list-heading{display:flex;align-items:center;justify-content:space-between;margin:10px 0}
 .group-task-card{padding:14px;border:1px solid var(--border);border-radius:12px;background:var(--white)}
 .group-task-card-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
@@ -1535,12 +1535,18 @@ button {
           <form id="groupTaskForm" class="group-task-form">
             <input type="hidden" id="groupTaskId">
             <div class="form-group"><label class="form-label" for="groupTaskTitle">ชื่องาน *</label><input class="field" id="groupTaskTitle" maxlength="160" required placeholder="เช่น ทำรายงานวิทยาศาสตร์"></div>
-            <div class="form-group"><label class="form-label" for="groupTaskDescription">รายละเอียดงาน</label><textarea class="field" id="groupTaskDescription" rows="4" maxlength="5000" placeholder="อธิบายสิ่งที่ต้องทำ ขอบเขตงาน หรือหมายเหตุ"></textarea></div>
+            <div class="form-group"><label class="form-label" for="groupTaskSubject">ชื่อวิชา</label><input class="field" id="groupTaskSubject" maxlength="120" placeholder="เช่น คณิตศาสตร์"></div>
             <div class="group-task-fields">
-              <div class="form-group"><label class="form-label" for="groupTaskPriority">ความสำคัญ</label><select class="field" id="groupTaskPriority"><option value="urgent">ด่วนมากกก</option><option value="normal" selected>ปกติ</option><option value="whenever">เสร็จเมื่อไหร่ก็ได้</option><option value="study">อ่านทบทวน / เตรียมสอบ</option></select></div>
-              <div class="form-group"><label class="form-label" for="groupTaskDue">วันและเวลาครบกำหนด</label><input class="field" id="groupTaskDue" type="datetime-local"></div>
-              <div class="form-group"><label class="form-label" for="groupTaskAssignee">มอบหมายให้สมาชิก</label><select class="field" id="groupTaskAssignee"><option value="">ยังไม่มอบหมาย</option></select></div>
+              <div class="form-group"><label class="form-label" for="groupTaskPriority">ความสำคัญของงาน</label><select class="field" id="groupTaskPriority"><option value="urgent">ด่วนมาก</option><option value="normal" selected>ปกติ</option><option value="whenever">ไม่เร่งด่วน</option><option value="study">อ่านทบทวน / เตรียมสอบ</option></select></div>
+              <div class="form-group"><label class="form-label" for="groupTaskType">ประเภทงาน</label><select class="field" id="groupTaskType" onchange="toggleGroupTaskCustomType()"><option value="homework">การบ้าน</option><option value="exam">สอบ</option><option value="project">โครงงาน</option><option value="report">รายงาน</option><option value="activity">กิจกรรม</option><option value="other">อื่น ๆ</option></select></div>
             </div>
+            <div class="form-group" id="groupTaskCustomTypeGroup" hidden><label class="form-label" for="groupTaskCustomType">ระบุประเภทงาน</label><input class="field" id="groupTaskCustomType" maxlength="50" placeholder="เช่น ใบงาน หรือแบบฝึกหัด"></div>
+            <div class="group-task-fields">
+              <div class="form-group"><label class="form-label" for="groupTaskDueDate">วันครบกำหนด</label><input class="field" id="groupTaskDueDate" type="date"></div>
+              <div class="form-group"><label class="form-label" for="groupTaskDueTime">เวลาครบกำหนด</label><input class="field" id="groupTaskDueTime" type="time"></div>
+            </div>
+            <div class="form-group"><label class="form-label" for="groupTaskDescription">รายละเอียดเพิ่มเติม</label><textarea class="field" id="groupTaskDescription" rows="4" maxlength="5000" placeholder="อธิบายสิ่งที่ต้องทำ ขอบเขตงาน หรือหมายเหตุ"></textarea></div>
+            <div class="form-group"><label class="form-label" for="groupTaskAssignee">มอบหมายให้สมาชิก</label><select class="field" id="groupTaskAssignee"><option value="">ยังไม่มอบหมาย</option></select></div>
             <div class="form-actions"><button class="btn btn-outline" type="button" id="cancelGroupTaskEdit" onclick="resetGroupTaskForm()" hidden>ยกเลิกแก้ไข</button><button class="btn btn-primary" type="submit" id="groupTaskSubmit">เพิ่มงานกลุ่ม</button></div>
           </form>
           <div class="group-task-list-heading"><h4>รายการงาน</h4><span class="muted" id="groupTaskCount"></span></div>
@@ -3214,7 +3220,7 @@ async function loadActiveGroupContent() {
   try {
     const [membersResult, tasksResult, announcementsResult, messagesResult] = await Promise.all([
       supabaseClient.from('study_group_members').select('user_id,display_name,role').eq('group_id', groupId).order('joined_at'),
-      supabaseClient.from('study_group_tasks').select('id,title,description,due_at,status,priority,created_by,assigned_to').eq('group_id', groupId).order('due_at', { ascending: true, nullsFirst: false }),
+      supabaseClient.from('study_group_tasks').select('id,title,subject,task_type,description,due_at,status,priority,created_by,assigned_to').eq('group_id', groupId).order('due_at', { ascending: true, nullsFirst: false }),
       supabaseClient.from('study_group_announcements').select('id,title,body,author_id,created_at').eq('group_id', groupId).order('created_at', { ascending: false }).limit(30),
       supabaseClient.from('study_group_messages').select('id,sender_id,sender_name,body,created_at').eq('group_id', groupId).order('created_at', { ascending: true }).limit(500)
     ]);
@@ -3243,8 +3249,10 @@ async function loadActiveGroupContent() {
     document.getElementById('groupTasksList').innerHTML = (tasksResult.data || []).map(task => {
       const canManage = task.created_by === currentUser.id || ['owner','admin'].includes(activeGroupRole);
       const assignedName = (membersResult.data || []).find(member => member.user_id === task.assigned_to)?.display_name;
+      const taskTypeLabels = {homework:'การบ้าน',exam:'สอบ',project:'โครงงาน',report:'รายงาน',activity:'กิจกรรม',other:'อื่น ๆ'};
       return `<article class="group-task-card">
         <div class="group-task-card-top"><strong>${escapeHTML(task.title)}</strong><span class="priority-tag priority-${task.priority || 'normal'}">${priorityName(task.priority)}</span></div>
+        <div class="muted">${task.subject ? 'วิชา ' + escapeHTML(task.subject) + ' · ' : ''}${taskTypeLabels[task.task_type] || escapeHTML(task.task_type || 'การบ้าน')}</div>
         ${task.description ? `<p>${escapeHTML(task.description)}</p>` : ''}
         <div class="muted">${task.due_at ? 'ครบกำหนด ' + new Date(task.due_at).toLocaleString('th-TH') : 'ไม่กำหนดวัน'} · ${task.status === 'completed' ? 'เสร็จแล้ว' : task.status === 'in_progress' ? 'กำลังทำ' : 'รอดำเนินการ'} · ${assignedName ? 'ผู้รับผิดชอบ ' + escapeHTML(assignedName) : 'ยังไม่มอบหมาย'}</div>
         <div class="group-task-card-actions"><button class="btn btn-light" type="button" onclick="toggleGroupTask('${task.id}','${task.status}')">${task.status === 'completed' ? 'ทำอีกครั้ง' : 'ทำเสร็จแล้ว'}</button>
@@ -3277,19 +3285,32 @@ function resetGroupTaskForm() {
 
 async function editGroupTask(taskId) {
   if (!activeStudyGroupId) return;
-  const { data, error } = await supabaseClient.from('study_group_tasks').select('id,title,description,due_at,priority,assigned_to,created_by').eq('id', taskId).eq('group_id', activeStudyGroupId).single();
+  const { data, error } = await supabaseClient.from('study_group_tasks').select('id,title,subject,task_type,description,due_at,priority,assigned_to,created_by').eq('id', taskId).eq('group_id', activeStudyGroupId).single();
   if (error) { showGroupsMessage('โหลดงานเพื่อแก้ไขไม่สำเร็จ: ' + error.message, true); return; }
   const role = studyGroups.find(group => group.id === activeStudyGroupId)?.role;
   if (data.created_by !== currentUser.id && !['owner','admin'].includes(role)) { showGroupsMessage('คุณไม่มีสิทธิ์แก้ไขงานนี้', true); return; }
   document.getElementById('groupTaskId').value = data.id;
   document.getElementById('groupTaskTitle').value = data.title || '';
+  document.getElementById('groupTaskSubject').value = data.subject || '';
   document.getElementById('groupTaskDescription').value = data.description || '';
   document.getElementById('groupTaskPriority').value = data.priority || 'normal';
-  document.getElementById('groupTaskDue').value = data.due_at ? new Date(data.due_at).toISOString().slice(0,16) : '';
+  const typeOptions = ['homework','exam','project','report','activity','other'];
+  const typeValue = data.task_type || 'homework';
+  document.getElementById('groupTaskType').value = typeOptions.includes(typeValue) ? typeValue : 'other';
+  document.getElementById('groupTaskCustomType').value = typeOptions.includes(typeValue) ? '' : typeValue;
+  toggleGroupTaskCustomType();
+  document.getElementById('groupTaskDueDate').value = data.due_at ? timestampToDate(data.due_at) : '';
+  document.getElementById('groupTaskDueTime').value = data.due_at ? timestampToTime(data.due_at) : '';
   document.getElementById('groupTaskAssignee').value = data.assigned_to || '';
   document.getElementById('groupTaskSubmit').textContent = 'บันทึกการแก้ไข';
   document.getElementById('cancelGroupTaskEdit').hidden = false;
   document.getElementById('groupTaskForm').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+function toggleGroupTaskCustomType() {
+  const type = document.getElementById('groupTaskType').value;
+  const customGroup = document.getElementById('groupTaskCustomTypeGroup');
+  customGroup.hidden = type !== 'other';
 }
 
 async function deleteGroupTask(taskId) {
@@ -3304,12 +3325,21 @@ document.getElementById('groupTaskForm').addEventListener('submit', async event 
   event.preventDefault();
   if (!activeStudyGroupId || !currentUser) return;
   const taskId = document.getElementById('groupTaskId').value;
-  const dueValue = document.getElementById('groupTaskDue').value;
+  const dueDate = document.getElementById('groupTaskDueDate').value;
+  const dueTime = document.getElementById('groupTaskDueTime').value;
+  if (Boolean(dueDate) !== Boolean(dueTime)) {
+    showGroupsMessage('กรุณาระบุทั้งวันและเวลาครบกำหนด หรือเว้นว่างทั้งสองช่อง', true);
+    return;
+  }
+  const selectedType = document.getElementById('groupTaskType').value;
+  const customType = document.getElementById('groupTaskCustomType').value.trim();
   const payload = {
     title: document.getElementById('groupTaskTitle').value.trim(),
+    subject: document.getElementById('groupTaskSubject').value.trim() || null,
+    task_type: selectedType === 'other' && customType ? customType : selectedType,
     description: document.getElementById('groupTaskDescription').value.trim() || null,
     priority: document.getElementById('groupTaskPriority').value,
-    due_at: dueValue ? new Date(dueValue).toISOString() : null,
+    due_at: dueDate && dueTime ? new Date(`${dueDate}T${dueTime}:00`).toISOString() : null,
     assigned_to: document.getElementById('groupTaskAssignee').value || null,
     updated_at: new Date().toISOString()
   };
