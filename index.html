@@ -1732,6 +1732,15 @@ button {
 
 
 <div class="form-group">
+  <label class="form-label" for="taskPriority">ความสำคัญของงาน</label>
+  <select class="field" id="taskPriority">
+    <option value="urgent">🔴 ด่วนมากกก</option>
+    <option value="normal" selected>🟡 ปกติ</option>
+    <option value="whenever">🟢 เสร็จเมื่อไหร่ก็ได้</option>
+    <option value="study">🟣 อ่านทบทวน / เตรียมสอบ</option>
+  </select>
+</div>
+<div class="form-group">
   <label class="form-label">ประเภทงาน</label>
   <select class="field" id="taskType" onchange="toggleCustomTaskType()">
     <option value="homework">การบ้าน</option>
@@ -2477,7 +2486,7 @@ async function loadTasks() {
   if (!currentUser) return;
   const { data, error } = await supabaseClient
     .from('tasks')
-    .select('id,title,description,task_type,due_at,status,created_at,subject_id,subjects(name)')
+    .select('id,title,description,task_type,due_at,status,priority,created_at,subject_id,subjects(name)')
     .eq('user_id', currentUser.id)
     .order('due_at', { ascending: true });
   if (error) throw error;
