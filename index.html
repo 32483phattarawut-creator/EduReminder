@@ -956,10 +956,26 @@ button {
 .group-content-list{display:flex;flex-direction:column;gap:9px}
 .group-content-item{padding:12px;border:1px solid var(--border);border-radius:10px}
 .group-content-item strong{display:block;margin-bottom:4px}
-.group-chat-messages{display:flex;flex-direction:column;gap:8px;max-height:340px;overflow:auto;padding:10px;background:#f8faf8;border-radius:10px;margin-bottom:12px}
+.group-chat-messages{display:flex;flex-direction:column;gap:10px;height:calc(100vh - 360px);min-height:440px;max-height:none;overflow-y:auto;overscroll-behavior:contain;padding:16px;background:var(--bg);border:1px solid var(--border);border-radius:12px;margin-bottom:14px;scroll-behavior:smooth}.group-chat-panel{display:flex;flex-direction:column;min-height:calc(100vh - 270px)}.group-chat-composer{position:sticky;bottom:0;z-index:2;padding:10px;background:var(--white);border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow)}.group-chat-composer .field{min-height:44px}.group-chat-message{max-width:min(78%,680px);padding:11px 14px;border-radius:15px;line-height:1.5}.group-chat-message small{font-size:11px;margin-bottom:5px}@media(max-width:650px){.group-chat-messages{height:65vh;min-height:380px;padding:12px}.group-chat-panel{min-height:0}.group-chat-message{max-width:90%}.group-chat-composer{padding:8px}}
 .group-chat-message{max-width:85%;padding:9px 12px;background: var(--white);border:1px solid var(--border);border-radius:12px;align-self:flex-start;overflow-wrap:anywhere}
 .group-chat-message.mine{align-self:flex-end;background:var(--green-light)}
 .group-chat-message small{display:block;color:var(--muted);font-size:10px;margin-bottom:3px}
+.group-task-form{padding:14px;border:1px solid var(--border);border-radius:12px;background:var(--bg);margin-bottom:18px}
+.group-task-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.group-task-list-heading{display:flex;align-items:center;justify-content:space-between;margin:10px 0}
+.group-task-card{padding:14px;border:1px solid var(--border);border-radius:12px;background:var(--white)}
+.group-task-card-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.group-task-card p{white-space:pre-wrap;overflow-wrap:anywhere;margin:9px 0;color:var(--text)}
+.group-task-card-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}
+.group-member-list{display:flex;flex-direction:column;gap:9px}
+.group-member-row{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--border);border-radius:12px}
+.group-member-avatar{width:42px;height:42px;flex:0 0 42px;border-radius:50%;display:grid;place-items:center;background:var(--green-light);color:var(--green-dark);font-weight:700;overflow:hidden}
+.group-member-avatar img{width:100%;height:100%;object-fit:cover}
+.group-member-info{min-width:0;flex:1}
+.group-member-actions{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.group-member-help{margin-top:14px;font-size:12px}
+@media(max-width:700px){.group-task-fields{grid-template-columns:1fr}.group-task-card-top{flex-direction:column}.group-member-row{align-items:flex-start;flex-wrap:wrap}.group-member-actions{width:100%;padding-left:54px}}
+
 @media(max-width:650px){.groups-actions{grid-template-columns:1fr}.group-inline-form{flex-wrap:wrap}.group-inline-form .field{flex-basis:100%}}
 
 .group-workspace-header{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}
@@ -1504,10 +1520,27 @@ button {
         <button type="button" class="group-tab" data-group-tab="announcements" aria-selected="false" onclick="showGroupTab('announcements')">ประกาศ</button>
         <button type="button" class="group-tab" data-group-tab="members" aria-selected="false" onclick="showGroupTab('members')">สมาชิก</button>
       </nav>
-      <section class="group-tab-panel" id="groupTabChat"><div class="panel"><div class="panel-header"><div><h3 class="panel-title">แชทกลุ่ม</h3><div class="muted">ข้อความจะแสดงให้สมาชิกในกลุ่มนี้เท่านั้น</div></div><button class="btn btn-outline" type="button" onclick="loadActiveGroupContent()">รีเฟรชแชต</button></div><div id="groupChatMessages" class="group-chat-messages"></div><form id="groupChatForm" class="group-inline-form"><input class="field" id="groupChatInput" maxlength="2000" required placeholder="พิมพ์ข้อความ..."><button class="btn btn-primary" type="submit">ส่ง</button></form></div></section>
-      <section class="group-tab-panel" id="groupTabTasks" hidden><div class="panel"><div class="panel-header"><h3 class="panel-title">งานของกลุ่ม</h3></div><form id="groupTaskForm" class="group-inline-form"><input class="field" id="groupTaskTitle" maxlength="160" required placeholder="ชื่องานหรือกิจกรรม"><select class="field" id="groupTaskPriority"><option value="urgent">ด่วนมาก</option><option value="normal" selected>ปกติ</option><option value="whenever">ไม่เร่งด่วน</option><option value="study">อ่านสอบ</option></select><input class="field" id="groupTaskDue" type="datetime-local"><button class="btn btn-primary" type="submit">เพิ่มงาน</button></form><div id="groupTasksList" class="group-content-list"></div></div></section>
+      <section class="group-tab-panel" id="groupTabChat"><div class="panel group-chat-panel"><div class="panel-header"><div><h3 class="panel-title">แชทกลุ่ม</h3><div class="muted">พื้นที่สนทนาของสมาชิกในกลุ่ม</div></div><button class="btn btn-outline" type="button" onclick="loadActiveGroupContent()">รีเฟรชแชต</button></div><div id="groupChatMessages" class="group-chat-messages" aria-live="polite" aria-label="ข้อความในแชทกลุ่ม"></div><form id="groupChatForm" class="group-inline-form group-chat-composer"><input class="field" id="groupChatInput" maxlength="2000" required autocomplete="off" placeholder="พิมพ์ข้อความถึงสมาชิก..."><button class="btn btn-primary" type="submit">ส่ง</button></form></div></section>
+      <section class="group-tab-panel" id="groupTabTasks" hidden>
+        <div class="panel">
+          <div class="panel-header"><div><h3 class="panel-title">งานของกลุ่ม</h3><div class="muted">เพิ่มรายละเอียด กำหนดส่ง และมอบหมายงานให้สมาชิกได้</div></div></div>
+          <form id="groupTaskForm" class="group-task-form">
+            <input type="hidden" id="groupTaskId">
+            <div class="form-group"><label class="form-label" for="groupTaskTitle">ชื่องาน *</label><input class="field" id="groupTaskTitle" maxlength="160" required placeholder="เช่น ทำรายงานวิทยาศาสตร์"></div>
+            <div class="form-group"><label class="form-label" for="groupTaskDescription">รายละเอียดงาน</label><textarea class="field" id="groupTaskDescription" rows="4" maxlength="5000" placeholder="อธิบายสิ่งที่ต้องทำ ขอบเขตงาน หรือหมายเหตุ"></textarea></div>
+            <div class="group-task-fields">
+              <div class="form-group"><label class="form-label" for="groupTaskPriority">ความสำคัญ</label><select class="field" id="groupTaskPriority"><option value="urgent">ด่วนมากกก</option><option value="normal" selected>ปกติ</option><option value="whenever">เสร็จเมื่อไหร่ก็ได้</option><option value="study">อ่านทบทวน / เตรียมสอบ</option></select></div>
+              <div class="form-group"><label class="form-label" for="groupTaskDue">วันและเวลาครบกำหนด</label><input class="field" id="groupTaskDue" type="datetime-local"></div>
+              <div class="form-group"><label class="form-label" for="groupTaskAssignee">มอบหมายให้สมาชิก</label><select class="field" id="groupTaskAssignee"><option value="">ยังไม่มอบหมาย</option></select></div>
+            </div>
+            <div class="form-actions"><button class="btn btn-outline" type="button" id="cancelGroupTaskEdit" onclick="resetGroupTaskForm()" hidden>ยกเลิกแก้ไข</button><button class="btn btn-primary" type="submit" id="groupTaskSubmit">เพิ่มงานกลุ่ม</button></div>
+          </form>
+          <div class="group-task-list-heading"><h4>รายการงาน</h4><span class="muted" id="groupTaskCount"></span></div>
+          <div id="groupTasksList" class="group-content-list"></div>
+        </div>
+      </section>
       <section class="group-tab-panel" id="groupTabAnnouncements" hidden><div class="panel"><div class="panel-header"><h3 class="panel-title">กระดานประกาศ</h3></div><form id="groupAnnouncementForm" class="group-form"><input class="field" id="groupAnnouncementTitle" maxlength="160" required placeholder="หัวข้อประกาศ"><textarea class="field" id="groupAnnouncementBody" rows="3" maxlength="5000" required placeholder="รายละเอียดประกาศ"></textarea><button class="btn btn-primary" type="submit">โพสต์ประกาศ</button></form><div id="groupAnnouncementsList" class="group-content-list"></div></div></section>
-      <section class="group-tab-panel" id="groupTabMembers" hidden><div class="panel"><div class="panel-header"><h3 class="panel-title">สมาชิกในกลุ่ม</h3></div><div class="group-members" id="activeGroupMembers"></div></div></section>
+      <section class="group-tab-panel" id="groupTabMembers" hidden><div class="panel"><div class="panel-header"><div><h3 class="panel-title">สมาชิกในกลุ่ม</h3><div class="muted">จัดการสมาชิกและสิทธิ์ภายในกลุ่ม</div></div><span class="badge" id="groupMemberCount">0 คน</span></div><div class="group-member-list" id="activeGroupMembers"></div><div class="group-member-help muted">เจ้าของกลุ่มจัดการสมาชิกได้ ผู้ดูแลช่วยดูแลกลุ่ม และสมาชิกสามารถเข้าร่วมแชทกับทำงานร่วมกันได้</div></div></section>
     </div>
   </section>
 
@@ -3175,26 +3208,41 @@ async function loadActiveGroupContent() {
       supabaseClient.from('study_group_members').select('user_id,display_name,role').eq('group_id', groupId).order('joined_at'),
       supabaseClient.from('study_group_tasks').select('id,title,description,due_at,status,priority,created_by,assigned_to').eq('group_id', groupId).order('due_at', { ascending: true, nullsFirst: false }),
       supabaseClient.from('study_group_announcements').select('id,title,body,author_id,created_at').eq('group_id', groupId).order('created_at', { ascending: false }).limit(30),
-      supabaseClient.from('study_group_messages').select('id,sender_id,sender_name,body,created_at').eq('group_id', groupId).order('created_at', { ascending: true }).limit(100)
+      supabaseClient.from('study_group_messages').select('id,sender_id,sender_name,body,created_at').eq('group_id', groupId).order('created_at', { ascending: true }).limit(500)
     ]);
     for (const result of [membersResult,tasksResult,announcementsResult,messagesResult]) if (result.error) throw result.error;
 
     const activeGroupRole = studyGroups.find(group => group.id === groupId)?.role;
+    document.getElementById('groupMemberCount').textContent = (membersResult.data || []).length + ' คน';
     document.getElementById('activeGroupMembers').innerHTML = (membersResult.data || []).map(member => {
       const canRemove = ['owner','admin'].includes(activeGroupRole) && member.role !== 'owner'
         && !(activeGroupRole === 'admin' && member.role === 'admin');
-      return `<span class="group-member-chip">${escapeHTML(member.display_name)} · ${member.role === 'owner' ? 'เจ้าของ' : member.role === 'admin' ? 'ผู้ดูแล' : 'สมาชิก'}
-        ${canRemove ? `<button type="button" class="icon-btn" style="padding:2px 5px" title="นำสมาชิกออก" onclick="removeStudyGroupMember('${member.user_id}')">×</button>` : ''}
-      </span>`;
-    }).join('');
+      const name = member.display_name || 'สมาชิก';
+      const initial = escapeHTML(name.trim().charAt(0).toUpperCase() || 'M');
+      return `<div class="group-member-row">
+        <div class="group-member-avatar">${initial}</div>
+        <div class="group-member-info"><strong>${escapeHTML(name)}</strong><div class="muted">${member.role === 'owner' ? 'เจ้าของกลุ่ม' : member.role === 'admin' ? 'ผู้ดูแลกลุ่ม' : 'สมาชิก'} · เข้าร่วม ${member.joined_at ? new Date(member.joined_at).toLocaleDateString('th-TH') : '—'}</div></div>
+        <div class="group-member-actions">${member.role === 'owner' ? '<span class="badge">เจ้าของ</span>' : member.role === 'admin' ? '<span class="badge">ผู้ดูแล</span>' : '<span class="badge">สมาชิก</span>'}
+        ${canRemove ? `<button type="button" class="btn btn-danger" onclick="removeStudyGroupMember('${member.user_id}')">นำออก</button>` : ''}</div>
+      </div>`;
+    }).join('') || '<div class="empty">ยังไม่มีสมาชิก</div>';
+    const assignee = document.getElementById('groupTaskAssignee');
+    const previousAssignee = assignee.value;
+    assignee.innerHTML = '<option value="">ยังไม่มอบหมาย</option>' + (membersResult.data || []).map(member => `<option value="${member.user_id}">${escapeHTML(member.display_name || 'สมาชิก')}</option>`).join('');
+    if ((membersResult.data || []).some(member => member.user_id === previousAssignee)) assignee.value = previousAssignee;
 
-    document.getElementById('groupTasksList').innerHTML = (tasksResult.data || []).map(task => `
-      <div class="group-content-item">
-        <strong>${escapeHTML(task.title)}</strong>
-        <span class="priority-tag priority-${task.priority || 'normal'}">${priorityName(task.priority)}</span>
-        <span class="muted">${task.due_at ? 'ครบกำหนด ' + new Date(task.due_at).toLocaleString('th-TH') : 'ไม่กำหนดวัน'} · ${task.status === 'completed' ? 'เสร็จแล้ว' : task.status === 'in_progress' ? 'กำลังทำ' : 'รอดำเนินการ'}</span>
-        <div style="margin-top:8px"><button class="btn btn-light" type="button" onclick="toggleGroupTask('${task.id}','${task.status}')">${task.status === 'completed' ? 'ทำอีกครั้ง' : 'ทำเสร็จแล้ว'}</button></div>
-      </div>`).join('') || '<div class="empty">ยังไม่มีงานของกลุ่ม</div>';
+    document.getElementById('groupTaskCount').textContent = (tasksResult.data || []).length + ' รายการ';
+    document.getElementById('groupTasksList').innerHTML = (tasksResult.data || []).map(task => {
+      const canManage = task.created_by === currentUser.id || ['owner','admin'].includes(activeGroupRole);
+      const assignedName = (membersResult.data || []).find(member => member.user_id === task.assigned_to)?.display_name;
+      return `<article class="group-task-card">
+        <div class="group-task-card-top"><strong>${escapeHTML(task.title)}</strong><span class="priority-tag priority-${task.priority || 'normal'}">${priorityName(task.priority)}</span></div>
+        ${task.description ? `<p>${escapeHTML(task.description)}</p>` : ''}
+        <div class="muted">${task.due_at ? 'ครบกำหนด ' + new Date(task.due_at).toLocaleString('th-TH') : 'ไม่กำหนดวัน'} · ${task.status === 'completed' ? 'เสร็จแล้ว' : task.status === 'in_progress' ? 'กำลังทำ' : 'รอดำเนินการ'} · ${assignedName ? 'ผู้รับผิดชอบ ' + escapeHTML(assignedName) : 'ยังไม่มอบหมาย'}</div>
+        <div class="group-task-card-actions"><button class="btn btn-light" type="button" onclick="toggleGroupTask('${task.id}','${task.status}')">${task.status === 'completed' ? 'ทำอีกครั้ง' : 'ทำเสร็จแล้ว'}</button>
+        ${canManage ? `<button class="btn btn-outline" type="button" onclick="editGroupTask('${task.id}')">แก้ไข</button><button class="btn btn-danger" type="button" onclick="deleteGroupTask('${task.id}')">ลบ</button>` : ''}</div>
+      </article>`;
+    }).join('') || '<div class="empty">ยังไม่มีงานของกลุ่ม</div>';
 
     document.getElementById('groupAnnouncementsList').innerHTML = (announcementsResult.data || []).map(item => `
       <div class="group-content-item"><strong>${escapeHTML(item.title)}</strong><div>${escapeHTML(item.body).replace(/\n/g,'<br>')}</div><small class="muted">${new Date(item.created_at).toLocaleString('th-TH')}</small></div>
@@ -3212,18 +3260,56 @@ async function loadActiveGroupContent() {
   }
 }
 
+function resetGroupTaskForm() {
+  document.getElementById('groupTaskForm').reset();
+  document.getElementById('groupTaskId').value = '';
+  document.getElementById('groupTaskSubmit').textContent = 'เพิ่มงานกลุ่ม';
+  document.getElementById('cancelGroupTaskEdit').hidden = true;
+}
+
+async function editGroupTask(taskId) {
+  if (!activeStudyGroupId) return;
+  const { data, error } = await supabaseClient.from('study_group_tasks').select('id,title,description,due_at,priority,assigned_to,created_by').eq('id', taskId).eq('group_id', activeStudyGroupId).single();
+  if (error) { showGroupsMessage('โหลดงานเพื่อแก้ไขไม่สำเร็จ: ' + error.message, true); return; }
+  const role = studyGroups.find(group => group.id === activeStudyGroupId)?.role;
+  if (data.created_by !== currentUser.id && !['owner','admin'].includes(role)) { showGroupsMessage('คุณไม่มีสิทธิ์แก้ไขงานนี้', true); return; }
+  document.getElementById('groupTaskId').value = data.id;
+  document.getElementById('groupTaskTitle').value = data.title || '';
+  document.getElementById('groupTaskDescription').value = data.description || '';
+  document.getElementById('groupTaskPriority').value = data.priority || 'normal';
+  document.getElementById('groupTaskDue').value = data.due_at ? new Date(data.due_at).toISOString().slice(0,16) : '';
+  document.getElementById('groupTaskAssignee').value = data.assigned_to || '';
+  document.getElementById('groupTaskSubmit').textContent = 'บันทึกการแก้ไข';
+  document.getElementById('cancelGroupTaskEdit').hidden = false;
+  document.getElementById('groupTaskForm').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+async function deleteGroupTask(taskId) {
+  if (!activeStudyGroupId || !confirm('ต้องการลบงานกลุ่มนี้ใช่หรือไม่?')) return;
+  const { error } = await supabaseClient.from('study_group_tasks').delete().eq('id', taskId).eq('group_id', activeStudyGroupId);
+  if (error) { showGroupsMessage('ลบงานไม่สำเร็จ: ' + error.message, true); return; }
+  resetGroupTaskForm();
+  await loadActiveGroupContent();
+}
+
 document.getElementById('groupTaskForm').addEventListener('submit', async event => {
   event.preventDefault();
   if (!activeStudyGroupId || !currentUser) return;
-  const title = document.getElementById('groupTaskTitle').value.trim();
+  const taskId = document.getElementById('groupTaskId').value;
   const dueValue = document.getElementById('groupTaskDue').value;
-  const { error } = await supabaseClient.from('study_group_tasks').insert({
-    group_id: activeStudyGroupId, created_by: currentUser.id, title,
+  const payload = {
+    title: document.getElementById('groupTaskTitle').value.trim(),
+    description: document.getElementById('groupTaskDescription').value.trim() || null,
     priority: document.getElementById('groupTaskPriority').value,
-    due_at: dueValue ? new Date(dueValue).toISOString() : null
-  });
-  if (error) { showGroupsMessage('เพิ่มงานไม่สำเร็จ: ' + error.message, true); return; }
-  event.target.reset();
+    due_at: dueValue ? new Date(dueValue).toISOString() : null,
+    assigned_to: document.getElementById('groupTaskAssignee').value || null,
+    updated_at: new Date().toISOString()
+  };
+  const result = taskId
+    ? await supabaseClient.from('study_group_tasks').update(payload).eq('id', taskId).eq('group_id', activeStudyGroupId)
+    : await supabaseClient.from('study_group_tasks').insert({...payload,group_id:activeStudyGroupId,created_by:currentUser.id});
+  if (result.error) { showGroupsMessage((taskId ? 'แก้ไข' : 'เพิ่ม') + 'งานไม่สำเร็จ: ' + result.error.message, true); return; }
+  resetGroupTaskForm();
   await loadActiveGroupContent();
 });
 
