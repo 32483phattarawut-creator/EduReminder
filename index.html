@@ -3466,7 +3466,10 @@ async function loadActiveGroupContent() {
     const chatMessages = messagesResult.data || [];
     const messageIds = chatMessages.map(message => message.id);
     const incomingIds = chatMessages.filter(message => message.sender_id !== currentUser.id).map(message => message.id);
+    const chatPreviousScrollTop = chat.scrollTop;
+    const chatWasNearBottom = chat.scrollHeight - chat.scrollTop - chat.clientHeight < 120;
     let readCounts = new Map();
+    let myReadMessageIds = new Set();
     if (messageIds.length) {
       const { data: readRows, error: readCountsError } = await supabaseClient
         .from('study_group_message_reads')
@@ -3474,14 +3477,16 @@ async function loadActiveGroupContent() {
         .eq('group_id', groupId)
         .in('message_id', messageIds);
       if (readCountsError) throw readCountsError;
+      const activeMemberIds = new Set((membersResult.data || []).map(member => member.user_id));
+      myReadMessageIds = new Set((readRows || []).filter(row => row.user_id === currentUser.id).map(row => row.message_id));
       readCounts = (readRows || []).reduce((counts, row) => {
-        counts.set(row.message_id, (counts.get(row.message_id) || 0) + 1);
+        if (activeMemberIds.has(row.user_id)) counts.set(row.message_id, (counts.get(row.message_id) || 0) + 1);
         return counts;
       }, new Map());
     }
     if (groupMessageReadObserver) groupMessageReadObserver.disconnect();
     if (incomingIds.length && 'IntersectionObserver' in window) {
-      const visibleUnreadIds = new Set(incomingIds.filter(id => !readCounts.has(id)));
+      const visibleUnreadIds = new Set(incomingIds.filter(id => !myReadMessageIds.has(id)));
       groupMessageReadObserver = new IntersectionObserver(async entries => {
         const newlySeen = entries
           .filter(entry => entry.isIntersecting && entry.intersectionRatio >= 0.6)
@@ -3518,10 +3523,10 @@ async function loadActiveGroupContent() {
     }).join('') || '<div class="empty">ยังไม่มีข้อความ เริ่มทักทายเพื่อนในกลุ่มได้เลย</div>';
     if (groupMessageReadObserver) {
       chat.querySelectorAll('.group-chat-message:not(.mine)').forEach(messageEl => {
-        if (!readCounts.has(messageEl.dataset.messageId)) groupMessageReadObserver.observe(messageEl);
+        if (!myReadMessageIds.has(messageEl.dataset.messageId)) groupMessageReadObserver.observe(messageEl);
       });
     }
-    chat.scrollTop = chat.scrollHeight;
+    chat.scrollTop = chatWasNearBottom ? chat.scrollHeight : chatPreviousScrollTop;
   } catch (error) {
     showGroupsMessage('โหลดข้อมูลกลุ่มไม่สำเร็จ: ' + error.message, true);
   }
