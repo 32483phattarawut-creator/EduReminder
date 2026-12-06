@@ -205,6 +205,9 @@ button {
   border-radius: 10px;
 }
 
+/* GROUP NOTIFICATIONS */
+.topbar-actions{display:flex;align-items:center;gap:12px}.notification-area{position:relative}.notification-bell{position:relative;width:42px;height:42px;border:1px solid var(--border);border-radius:12px;background:var(--white);color:var(--green-dark);font-size:20px}.notification-badge{position:absolute;top:-5px;right:-5px;background:#d66b6b;color:white;border:2px solid white;border-radius:20px;padding:1px 5px;font-size:10px}.notification-panel{position:absolute;right:0;top:50px;width:min(350px,calc(100vw - 90px));max-height:70vh;overflow:auto;background:white;border:1px solid var(--border);border-radius:14px;box-shadow:0 12px 35px #263d2d25;z-index:90}.notification-panel-head,.notification-panel-foot{display:flex;justify-content:space-between;align-items:center;padding:12px;border-bottom:1px solid var(--border)}.notification-panel-head button{border:0;background:none;color:var(--green-dark)}.notification-panel-foot{border:0;justify-content:flex-end}.notification-entry{display:block;width:100%;text-align:left;padding:12px;border:0;background:white;color:var(--text);border-bottom:1px solid var(--border)}.notification-entry.unread{background:var(--green-light)}.notification-entry strong,.notification-entry span,.notification-entry small{display:block}.notification-entry span{font-size:12px;color:var(--muted);margin-top:4px}.notification-entry small{font-size:10px;color:var(--muted);margin-top:5px}.notification-toast{position:fixed;right:18px;bottom:18px;width:min(340px,calc(100vw - 100px));padding:14px;background:white;border:1px solid var(--green);border-radius:13px;box-shadow:0 10px 30px #263d2d25;z-index:150}.notification-toast p{font-size:12px;color:var(--muted);margin:5px 0 0}@media(max-width:700px){.topbar-actions{gap:6px}.notification-bell{width:38px;height:38px}.notification-panel{right:-4px;width:min(330px,calc(100vw - 82px))}
+
 /* BUTTONS */
 /* เคารพ hidden แม้ element จะมี display จากคลาส CSS */
 [hidden] {
@@ -1319,8 +1322,9 @@ button {
       <h1 class="page-title" id="pageTitle">ภาพรวม</h1>
       <div class="page-subtitle" id="pageSubtitle">สรุปงานและกำหนดการของคุณ</div>
     </div>
-    <div class="today" id="todayText"></div>
+    <div class="topbar-actions"><div class="notification-area"><button class="notification-bell" id="notificationBell" type="button" aria-label="การแจ้งเตือน" onclick="toggleGroupNotificationPanel()"><span>♧</span><b id="notificationBadge" class="notification-badge" hidden>0</b></button><div id="notificationPanel" class="notification-panel" hidden><div class="notification-panel-head"><strong>การแจ้งเตือน</strong><button type="button" onclick="markAllGroupNotificationsRead()">อ่านทั้งหมด</button></div><div id="notificationList" class="notification-list"></div><div class="notification-panel-foot"><button type="button" class="btn btn-outline" onclick="enableDeviceNotifications()">เปิดแจ้งเตือนบนอุปกรณ์</button></div></div></div><div class="today" id="todayText"></div></div>
   </div>
+  <div id="notificationToast" class="notification-toast" hidden role="status" aria-live="polite"><strong id="notificationToastTitle"></strong><p id="notificationToastMessage"></p></div>
 
   <section class="page active" id="dashboard">
 
@@ -1545,7 +1549,7 @@ button {
               <div class="form-group"><label class="form-label" for="groupTaskDueDate">วันครบกำหนด</label><input class="field" id="groupTaskDueDate" type="date"></div>
               <div class="form-group"><label class="form-label" for="groupTaskDueTime">เวลาครบกำหนด</label><input class="field" id="groupTaskDueTime" type="time"></div>
             </div>
-            <div class="form-group"><label class="form-label" for="groupTaskDescription">รายละเอียดเพิ่มเติม</label><textarea class="field" id="groupTaskDescription" rows="4" maxlength="5000" placeholder="อธิบายสิ่งที่ต้องทำ ขอบเขตงาน หรือหมายเหตุ"></textarea></div>
+            <div class="group-task-fields"><div class="form-group"><label class="form-label" for="groupTaskNotifyDate">วันที่แจ้งเตือนสมาชิกทุกคน</label><input class="field" id="groupTaskNotifyDate" type="date"></div><div class="form-group"><label class="form-label" for="groupTaskNotifyTime">เวลาแจ้งเตือน</label><input class="field" id="groupTaskNotifyTime" type="time"></div></div><div class="muted" style="margin:-5px 0 14px">แจ้งเตือนในเว็บไซต์และ Popup เมื่อถึงเวลาที่กำหนด</div><div class="form-group"><label class="form-label" for="groupTaskDescription">รายละเอียดเพิ่มเติม</label><textarea class="field" id="groupTaskDescription" rows="4" maxlength="5000" placeholder="อธิบายสิ่งที่ต้องทำ ขอบเขตงาน หรือหมายเหตุ"></textarea></div>
             <div class="form-group"><label class="form-label" for="groupTaskAssignee">มอบหมายให้สมาชิก</label><select class="field" id="groupTaskAssignee"><option value="">ยังไม่มอบหมาย</option></select></div>
             <div class="form-actions"><button class="btn btn-outline" type="button" id="cancelGroupTaskEdit" onclick="resetGroupTaskForm()" hidden>ยกเลิกแก้ไข</button><button class="btn btn-primary" type="submit" id="groupTaskSubmit">เพิ่มงานกลุ่ม</button></div>
           </form>
@@ -2621,6 +2625,8 @@ async function initializeApp(user) {
     await loadTasks();
     await loadNotificationSettings();
     await loadLineConnection();
+    await loadGroupNotifications();
+    subscribeToUserGroupNotifications();
     applyDeepLink();
 
     const metadata = user.user_metadata || {};
@@ -3046,6 +3052,51 @@ function typeClass(type) {
 }
 
 
+/* GROUP NOTIFICATION INBOX */
+let groupNotifications = [];
+let groupNotificationChannel = null;
+let groupNotificationToastTimer = null;
+async function loadGroupNotifications() {
+  if (!currentUser || !supabaseClient) return;
+  const {data,error}=await supabaseClient.from('study_group_notifications').select('id,group_id,task_id,title,message,created_at,read_at').eq('recipient_user_id',currentUser.id).order('created_at',{ascending:false}).limit(40);
+  if(error){console.error(error);return;}
+  groupNotifications=data||[];renderGroupNotifications();
+}
+function subscribeToUserGroupNotifications() {
+  if(!currentUser||!supabaseClient)return;
+  if(groupNotificationChannel)supabaseClient.removeChannel(groupNotificationChannel);
+  groupNotificationChannel=supabaseClient.channel('group-notifications-'+currentUser.id).on('postgres_changes',{event:'INSERT',schema:'public',table:'study_group_notifications',filter:'recipient_user_id=eq.'+currentUser.id},payload=>{
+    const item=payload.new;
+    if(!groupNotifications.some(row=>row.id===item.id))groupNotifications.unshift(item);
+    groupNotifications=groupNotifications.slice(0,40);renderGroupNotifications();showGroupNotificationToast(item);
+    if('Notification' in window && Notification.permission==='granted'){try{new Notification(item.title,{body:item.message,icon:'./logo.png',tag:item.id});}catch(e){console.warn(e);}}
+  }).subscribe();
+}
+function renderGroupNotifications(){
+  const list=document.getElementById('notificationList'),badge=document.getElementById('notificationBadge');if(!list||!badge)return;
+  const count=groupNotifications.filter(x=>!x.read_at).length;badge.textContent=count>99?'99+':String(count);badge.hidden=!count;
+  list.innerHTML=groupNotifications.length?groupNotifications.map(x=>'<button class="notification-entry '+(x.read_at?'':'unread')+'" onclick="openGroupNotification(\\''+x.id+'\\')"><strong>'+escapeHTML(x.title)+'</strong><span>'+escapeHTML(x.message)+'</span><small>'+new Date(x.created_at).toLocaleString('th-TH')+'</small></button>').join(''):'<div class="empty">ยังไม่มีการแจ้งเตือน</div>';
+}
+function toggleGroupNotificationPanel(){const p=document.getElementById('notificationPanel');p.hidden=!p.hidden;if(!p.hidden)loadGroupNotifications();}
+async function markAllGroupNotificationsRead(){
+  if(!currentUser)return;const ids=groupNotifications.filter(x=>!x.read_at).map(x=>x.id);if(!ids.length)return;
+  const now=new Date().toISOString();const {error}=await supabaseClient.from('study_group_notifications').update({read_at:now}).in('id',ids);if(error){console.error(error);return;}
+  groupNotifications=groupNotifications.map(x=>ids.includes(x.id)?{...x,read_at:now}:x);renderGroupNotifications();
+}
+async function openGroupNotification(id){
+  const item=groupNotifications.find(x=>x.id===id);if(!item)return;
+  if(!item.read_at){const now=new Date().toISOString();const {error}=await supabaseClient.from('study_group_notifications').update({read_at:now}).eq('id',id);if(!error)item.read_at=now;}
+  renderGroupNotifications();document.getElementById('notificationPanel').hidden=true;showPage('groups');await loadStudyGroups();
+  if(studyGroups.some(g=>g.id===item.group_id)){await openStudyGroup(item.group_id);showGroupTab('tasks');}
+}
+function showGroupNotificationToast(item){
+  const toast=document.getElementById('notificationToast');document.getElementById('notificationToastTitle').textContent=item.title;document.getElementById('notificationToastMessage').textContent=item.message;toast.hidden=false;
+  if(groupNotificationToastTimer)clearTimeout(groupNotificationToastTimer);groupNotificationToastTimer=setTimeout(()=>{toast.hidden=true;},9000);
+}
+async function enableDeviceNotifications(){
+  if(!('Notification' in window)){alert('เบราว์เซอร์นี้ไม่รองรับการแจ้งเตือน');return;}
+  const result=await Notification.requestPermission();alert(result==='granted'?'อนุญาตการแจ้งเตือนแล้ว':'ยังไม่ได้อนุญาต กรุณาเปิดสิทธิ์ในการตั้งค่าเบราว์เซอร์');
+}
 /* STUDY GROUPS */
 let activeStudyGroupId = null;
 let studyGroups = [];
@@ -3220,7 +3271,7 @@ async function loadActiveGroupContent() {
   try {
     const [membersResult, tasksResult, announcementsResult, messagesResult] = await Promise.all([
       supabaseClient.from('study_group_members').select('user_id,display_name,role').eq('group_id', groupId).order('joined_at'),
-      supabaseClient.from('study_group_tasks').select('id,title,subject,task_type,description,due_at,status,priority,created_by,assigned_to').eq('group_id', groupId).order('due_at', { ascending: true, nullsFirst: false }),
+      supabaseClient.from('study_group_tasks').select('id,title,subject,task_type,description,due_at,notify_at,status,priority,created_by,assigned_to').eq('group_id', groupId).order('due_at', { ascending: true, nullsFirst: false }),
       supabaseClient.from('study_group_announcements').select('id,title,body,author_id,created_at').eq('group_id', groupId).order('created_at', { ascending: false }).limit(30),
       supabaseClient.from('study_group_messages').select('id,sender_id,sender_name,body,created_at').eq('group_id', groupId).order('created_at', { ascending: true }).limit(500)
     ]);
@@ -3285,7 +3336,7 @@ function resetGroupTaskForm() {
 
 async function editGroupTask(taskId) {
   if (!activeStudyGroupId) return;
-  const { data, error } = await supabaseClient.from('study_group_tasks').select('id,title,subject,task_type,description,due_at,priority,assigned_to,created_by').eq('id', taskId).eq('group_id', activeStudyGroupId).single();
+  const { data, error } = await supabaseClient.from('study_group_tasks').select('id,title,subject,task_type,description,due_at,notify_at,priority,assigned_to,created_by').eq('id', taskId).eq('group_id', activeStudyGroupId).single();
   if (error) { showGroupsMessage('โหลดงานเพื่อแก้ไขไม่สำเร็จ: ' + error.message, true); return; }
   const role = studyGroups.find(group => group.id === activeStudyGroupId)?.role;
   if (data.created_by !== currentUser.id && !['owner','admin'].includes(role)) { showGroupsMessage('คุณไม่มีสิทธิ์แก้ไขงานนี้', true); return; }
@@ -3301,6 +3352,8 @@ async function editGroupTask(taskId) {
   toggleGroupTaskCustomType();
   document.getElementById('groupTaskDueDate').value = data.due_at ? timestampToDate(data.due_at) : '';
   document.getElementById('groupTaskDueTime').value = data.due_at ? timestampToTime(data.due_at) : '';
+  document.getElementById('groupTaskNotifyDate').value = data.notify_at ? timestampToDate(data.notify_at) : '';
+  document.getElementById('groupTaskNotifyTime').value = data.notify_at ? timestampToTime(data.notify_at) : '';
   document.getElementById('groupTaskAssignee').value = data.assigned_to || '';
   document.getElementById('groupTaskSubmit').textContent = 'บันทึกการแก้ไข';
   document.getElementById('cancelGroupTaskEdit').hidden = false;
@@ -3327,10 +3380,15 @@ document.getElementById('groupTaskForm').addEventListener('submit', async event 
   const taskId = document.getElementById('groupTaskId').value;
   const dueDate = document.getElementById('groupTaskDueDate').value;
   const dueTime = document.getElementById('groupTaskDueTime').value;
+  const notifyDate = document.getElementById('groupTaskNotifyDate').value;
+  const notifyTime = document.getElementById('groupTaskNotifyTime').value;
   if (Boolean(dueDate) !== Boolean(dueTime)) {
     showGroupsMessage('กรุณาระบุทั้งวันและเวลาครบกำหนด หรือเว้นว่างทั้งสองช่อง', true);
     return;
   }
+  if (Boolean(notifyDate) !== Boolean(notifyTime)) { showGroupsMessage('กรุณาระบุทั้งวันที่และเวลาแจ้งเตือน หรือเว้นว่างทั้งสองช่อง', true); return; }
+  const notifyAt = notifyDate && notifyTime ? new Date(notifyDate + 'T' + notifyTime + ':00') : null;
+  if (notifyAt && notifyAt.getTime() <= Date.now()) { showGroupsMessage('วันและเวลาแจ้งเตือนต้องเป็นเวลาในอนาคต', true); return; }
   const selectedType = document.getElementById('groupTaskType').value;
   const customType = document.getElementById('groupTaskCustomType').value.trim();
   const payload = {
@@ -3340,6 +3398,8 @@ document.getElementById('groupTaskForm').addEventListener('submit', async event 
     description: document.getElementById('groupTaskDescription').value.trim() || null,
     priority: document.getElementById('groupTaskPriority').value,
     due_at: dueDate && dueTime ? new Date(`${dueDate}T${dueTime}:00`).toISOString() : null,
+    notify_at: notifyAt ? notifyAt.toISOString() : null,
+    notification_sent_at: null,
     assigned_to: document.getElementById('groupTaskAssignee').value || null,
     updated_at: new Date().toISOString()
   };
