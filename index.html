@@ -79,7 +79,7 @@ button {
 /* SIDEBAR */
 .sidebar {
   width: 245px;
-  background: white;
+  background: var(--white);
   border-right: 1px solid var(--border);
   padding: 25px 18px;
   position: fixed;
@@ -199,7 +199,7 @@ button {
 .today {
   font-size: 13px;
   color: var(--muted);
-  background: white;
+  background: var(--white);
   padding: 10px 15px;
   border: 1px solid var(--border);
   border-radius: 10px;
@@ -244,7 +244,7 @@ button {
 }
 
 .btn-outline {
-  background: white;
+  background: var(--white);
   border: 1px solid var(--border);
   color: var(--text);
 }
@@ -263,7 +263,7 @@ button {
 }
 
 .stat-card {
-  background: white;
+  background: var(--white);
   border: 1px solid var(--border);
   border-radius: 14px;
   padding: 19px;
@@ -313,7 +313,7 @@ button {
 }
 
 .panel {
-  background: white;
+  background: var(--white);
   border: 1px solid var(--border);
   border-radius: 14px;
   padding: 20px;
@@ -464,7 +464,7 @@ button {
 }
 
 .field {
-  background: white;
+  background: var(--white);
   border: 1px solid var(--border);
   border-radius: 9px;
   padding: 10px 12px;
@@ -552,7 +552,7 @@ button {
   position: fixed; z-index: 120; top: 92px; right: 22px; bottom: 22px;
   width: min(390px, calc(100vw - 28px)); max-height: calc(100vh - 114px);
   display: flex; flex-direction: column; gap: 16px; padding: 22px;
-  background: #fff; border: 1px solid #dce7de; border-radius: 22px;
+  background: var(--white); border: 1px solid #dce7de; border-radius: 22px;
   box-shadow: 0 18px 55px rgba(36, 61, 43, .18);
   transform: translateX(calc(100% + 36px)); opacity: 0; visibility: hidden;
   transition: transform .26s ease, opacity .22s ease, visibility .26s;
@@ -575,10 +575,20 @@ button {
 }
 
 
+
+.custom-theme-box { margin-top:20px; padding:16px; border:1px solid var(--border); border-radius:13px; background:var(--bg); }
+.custom-theme-title { margin:0 0 13px; font-size:14px; color:var(--text); }
+.custom-color-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+.custom-color-field { display:flex; align-items:center; gap:10px; min-width:0; padding:9px 11px; border:1px solid var(--border); border-radius:10px; background:var(--white); color:var(--text); font-size:13px; }
+.custom-color-field span { flex:1; }
+.custom-color-field input[type="color"] { width:38px; height:32px; padding:2px; border:1px solid var(--border); border-radius:7px; background:transparent; cursor:pointer; flex-shrink:0; }
+@media(max-width:760px){.custom-color-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:420px){.custom-color-grid{grid-template-columns:1fr}}
+
 .theme-picker { display:flex; flex-wrap:wrap; gap:10px; }
 .theme-option {
   display:inline-flex; align-items:center; gap:8px; padding:9px 13px;
-  border:1px solid var(--border); border-radius:11px; background:#fff;
+  border:1px solid var(--border); border-radius:11px; background: var(--white);
   color:var(--text); font-size:13px; transition:.18s;
 }
 .theme-option:hover { border-color:var(--green); transform:translateY(-1px); }
@@ -689,7 +699,7 @@ button {
 }
 
 .modal {
-  background: white;
+  background: var(--white);
   width: 100%;
   max-width: 480px;
   border-radius: 16px;
@@ -908,7 +918,7 @@ button {
 .subject-form > button { height:46px; min-width:132px; white-space:nowrap; }
 #subjectFormMessage { min-height:18px; margin:12px 0 16px !important; }
 .subject-list { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr)); gap:12px; width:100%; }
-.subject-card { display:flex; align-items:center; gap:11px; min-width:0; padding:15px; border:1px solid var(--border); border-radius:12px; background:#fff; transition:border-color .18s, box-shadow .18s; }
+.subject-card { display:flex; align-items:center; gap:11px; min-width:0; padding:15px; border:1px solid var(--border); border-radius:12px; background: var(--white); transition:border-color .18s, box-shadow .18s; }
 .subject-card:hover { border-color:#cbd9ce; box-shadow:0 4px 14px rgba(45,70,50,.06); }
 .subject-dot { width:13px; height:13px; border-radius:50%; flex-shrink:0; }
 .subject-name { flex:1; min-width:0; font-size:14px; font-weight:600; overflow-wrap:anywhere; }
@@ -936,7 +946,7 @@ button {
 .group-code-panel{margin-top:14px;padding:16px;border:1px solid #c9dccd;border-radius:12px;background:#f2f7f2}
 .group-code{font-size:28px;font-weight:800;letter-spacing:5px;color:var(--green-dark);margin:5px 0}
 .study-group-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
-.study-group-card{padding:14px;border:1px solid var(--border);border-radius:12px;background:white;text-align:left;cursor:pointer}
+.study-group-card{padding:14px;border:1px solid var(--border);border-radius:12px;background: var(--white);text-align:left;cursor:pointer}
 .study-group-card.active{border-color:var(--green);background:var(--green-light)}
 .study-group-card strong{display:block;margin-bottom:4px}
 .group-members{display:flex;flex-wrap:wrap;gap:8px}
@@ -947,7 +957,7 @@ button {
 .group-content-item{padding:12px;border:1px solid var(--border);border-radius:10px}
 .group-content-item strong{display:block;margin-bottom:4px}
 .group-chat-messages{display:flex;flex-direction:column;gap:8px;max-height:340px;overflow:auto;padding:10px;background:#f8faf8;border-radius:10px;margin-bottom:12px}
-.group-chat-message{max-width:85%;padding:9px 12px;background:white;border:1px solid var(--border);border-radius:12px;align-self:flex-start;overflow-wrap:anywhere}
+.group-chat-message{max-width:85%;padding:9px 12px;background: var(--white);border:1px solid var(--border);border-radius:12px;align-self:flex-start;overflow-wrap:anywhere}
 .group-chat-message.mine{align-self:flex-end;background:var(--green-light)}
 .group-chat-message small{display:block;color:var(--muted);font-size:10px;margin-bottom:3px}
 @media(max-width:650px){.groups-actions{grid-template-columns:1fr}.group-inline-form{flex-wrap:wrap}.group-inline-form .field{flex-basis:100%}}
@@ -958,7 +968,7 @@ button {
   padding: 22px; background: var(--bg);
 }
 .auth-card {
-  width: 100%; max-width: 420px; background: #fff; border: 1px solid var(--border);
+  width: 100%; max-width: 420px; background: var(--white); border: 1px solid var(--border);
   border-radius: 18px; padding: 28px; box-shadow: var(--shadow);
 }
 .auth-brand { display:flex; align-items:center; gap:12px; justify-content:center; margin-bottom:22px; }
@@ -1041,7 +1051,7 @@ button {
   width: min(440px, 100%);
   padding: 34px 28px;
   text-align: center;
-  background: #fff;
+  background: var(--white);
   border: 1px solid var(--border);
   border-radius: 22px;
   box-shadow: 0 18px 60px rgba(20, 40, 25, .18);
@@ -1767,7 +1777,19 @@ button {
         <button type="button" class="theme-option" data-theme-choice="butter" aria-pressed="false"><span class="theme-swatch swatch-butter"></span>ครีมเหลือง</button>
         <button type="button" class="theme-option" data-theme-choice="mint" aria-pressed="false"><span class="theme-swatch swatch-mint"></span>มิ้นต์</button>
       </div>
-      <div class="muted" id="themeStatus" role="status" aria-live="polite" style="margin-top:12px">เลือกสีที่ต้องการได้เลย</div>
+      <div class="custom-theme-box">
+        <h4 class="custom-theme-title">ออกแบบสีของตัวเอง</h4>
+        <div class="custom-color-grid">
+          <label class="custom-color-field"><span>พื้นหลังเว็บไซต์</span><input type="color" data-custom-color="background" value="#f6f8f5"></label>
+          <label class="custom-color-field"><span>สีหลัก / ปุ่ม</span><input type="color" data-custom-color="accent" value="#789b83"></label>
+          <label class="custom-color-field"><span>สีการ์ดและแผง</span><input type="color" data-custom-color="surface" value="#ffffff"></label>
+          <label class="custom-color-field"><span>สีตัวอักษรหลัก</span><input type="color" data-custom-color="text" value="#29372e"></label>
+          <label class="custom-color-field"><span>สีข้อความรอง</span><input type="color" data-custom-color="muted" value="#849087"></label>
+          <label class="custom-color-field"><span>สีเส้นขอบ</span><input type="color" data-custom-color="border" value="#e7ece7"></label>
+        </div>
+        <div class="muted" style="margin-top:8px">เลือกสีได้อิสระจากตัวเลือกสีของอุปกรณ์ และระบบจะบันทึกให้อัตโนมัติ</div>
+      </div>
+      <div class="muted" id="themeStatus" role="status" aria-live="polite" style="margin-top:12px">เลือกธีมหรือออกแบบสีของตัวเองได้เลย</div>
     </div>
 
   </section>
@@ -3756,18 +3778,48 @@ async function clearData() {
   await loadTasks();
 }
 
-/* PASTEL THEME */
+/* PASTEL + CUSTOM THEME */
 const availableThemes = ['green','lavender','pink','blue','peach','butter','mint'];
+const customThemeDefaults = {
+  background:'#f6f8f5', accent:'#789b83', surface:'#ffffff',
+  text:'#29372e', muted:'#849087', border:'#e7ece7'
+};
+function setCustomTheme(colors, save = false) {
+  const values = {...customThemeDefaults, ...colors};
+  const root = document.documentElement;
+  root.removeAttribute('data-theme');
+  root.dataset.theme = 'custom';
+  root.style.setProperty('--bg', values.background);
+  root.style.setProperty('--green', values.accent);
+  root.style.setProperty('--green-dark', values.accent);
+  root.style.setProperty('--green-light', values.surface);
+  root.style.setProperty('--white', values.surface);
+  root.style.setProperty('--text', values.text);
+  root.style.setProperty('--muted', values.muted);
+  root.style.setProperty('--border', values.border);
+  document.querySelectorAll('[data-theme-choice]').forEach(button => button.setAttribute('aria-pressed','false'));
+  Object.entries(values).forEach(([key,value]) => {
+    const input = document.querySelector('[data-custom-color="'+key+'"]');
+    if (input) input.value = value;
+  });
+  if (save) {
+    try { localStorage.setItem('edureminder-custom-theme', JSON.stringify(values)); } catch (_) {}
+    try { localStorage.setItem('edureminder-theme', 'custom'); } catch (_) {}
+    const status = document.getElementById('themeStatus');
+    if (status) status.textContent = 'บันทึกชุดสีที่คุณออกแบบแล้ว';
+  }
+}
 function applyTheme(theme, save = false) {
   const selected = availableThemes.includes(theme) ? theme : 'green';
-  if (selected === 'green') document.documentElement.removeAttribute('data-theme');
-  else document.documentElement.setAttribute('data-theme', selected);
+  document.documentElement.removeAttribute('data-theme');
+  document.documentElement.style.cssText = '';
+  if (selected !== 'green') document.documentElement.setAttribute('data-theme', selected);
   document.querySelectorAll('[data-theme-choice]').forEach(button => {
-    const active = button.dataset.themeChoice === selected;
-    button.setAttribute('aria-pressed', String(active));
+    button.setAttribute('aria-pressed', String(button.dataset.themeChoice === selected));
   });
   if (save) {
     try { localStorage.setItem('edureminder-theme', selected); } catch (_) {}
+    try { localStorage.removeItem('edureminder-custom-theme'); } catch (_) {}
     const status = document.getElementById('themeStatus');
     if (status) status.textContent = 'เปลี่ยนธีมเป็นสีที่เลือกแล้ว';
   }
@@ -3775,9 +3827,22 @@ function applyTheme(theme, save = false) {
 document.querySelectorAll('[data-theme-choice]').forEach(button => {
   button.addEventListener('click', () => applyTheme(button.dataset.themeChoice, true));
 });
+document.querySelectorAll('[data-custom-color]').forEach(input => {
+  input.addEventListener('input', () => {
+    const colors = {};
+    document.querySelectorAll('[data-custom-color]').forEach(control => { colors[control.dataset.customColor] = control.value; });
+    setCustomTheme(colors, true);
+  });
+});
 let savedTheme = 'green';
 try { savedTheme = localStorage.getItem('edureminder-theme') || 'green'; } catch (_) {}
-applyTheme(savedTheme);
+if (savedTheme === 'custom') {
+  let savedCustom = null;
+  try { savedCustom = JSON.parse(localStorage.getItem('edureminder-custom-theme') || 'null'); } catch (_) {}
+  setCustomTheme(savedCustom || customThemeDefaults);
+} else {
+  applyTheme(savedTheme);
+}
 
 /* RENDER */
 function renderAll() {
