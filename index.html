@@ -2496,6 +2496,7 @@ tasks = (data || []).map(row => ({
   name: row.title,
   subject: row.subjects?.name || '',
   type: row.task_type || 'homework',
+  priority: row.priority || 'normal',
   date: timestampToDate(row.due_at),
   time: timestampToTime(row.due_at),
   description: row.description || '',
@@ -3306,6 +3307,7 @@ function openModal(id = null, presetDate = null) {
     document.getElementById('taskName').value = task.name || '';
     document.getElementById('taskSubject').value = task.subject || '';
     document.getElementById('taskType').value = task.type || 'homework';
+    document.getElementById('taskPriority').value = task.priority || 'normal';
     document.getElementById('taskDate').value = task.date || '';
     document.getElementById('taskDescription').value =
       task.description || '';
@@ -3334,6 +3336,7 @@ const taskData = {
   name: document.getElementById('taskName').value.trim(),
   subject: document.getElementById('taskSubject').value.trim(),
   type: document.getElementById('taskType').value,
+  priority: document.getElementById('taskPriority').value,
   date: document.getElementById('taskDate').value,
   time: document.getElementById('taskTime').value,
   description: document.getElementById('taskDescription').value.trim()
@@ -3353,6 +3356,7 @@ const taskData = {
       title: taskData.name,
       description: taskData.description || null,
       task_type: taskData.type,
+      priority: taskData.priority,
       due_at: dateTimeToTimestamp(taskData.date, taskData.time),
       status: id ? (tasks.find(t => t.id === id)?.completed ? 'completed' : 'pending') : 'pending',
       updated_at: new Date().toISOString()
@@ -3393,6 +3397,10 @@ async function deleteTask(id) {
 }
 
 /* TASK DISPLAY */
+function priorityName(priority) {
+  return ({urgent:'🔴 ด่วนมากกก',normal:'🟡 ปกติ',whenever:'🟢 เสร็จเมื่อไหร่ก็ได้',study:'🟣 อ่านทบทวน / เตรียมสอบ'})[priority] || '🟡 ปกติ';
+}
+
 function taskHTML(task) {
   return `
     <div class="task-item ${task.completed ? 'task-completed' : ''}">
@@ -3404,6 +3412,7 @@ function taskHTML(task) {
       <div class="task-info">
         <div class="task-name">${escapeHTML(task.name)}</div>
         <div class="task-meta">
+          <span class="priority-tag priority-${task.priority || 'normal'}">${priorityName(task.priority)}</span>
           <span>${escapeHTML(task.subject || 'ไม่ระบุวิชา')}</span>
           <span>ครบกำหนด ${formatDate(task.date)} เวลา ${escapeHTML(task.time || '23:59')} น.</span>
           <span class="tag ${typeClass(task.type)}">${typeName(task.type)}</span>
