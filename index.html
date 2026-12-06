@@ -26,6 +26,32 @@
   --shadow: 0 5px 20px rgba(45,70,50,.06);
 }
 
+/* Pastel themes: change the page canvas and accent colors together */
+:root[data-theme="lavender"] {
+  --green:#9b8bc4; --green-dark:#6e5c9b; --green-light:#f0ebfa;
+  --bg:#f8f5ff; --border:#e9e1f5;
+}
+:root[data-theme="pink"] {
+  --green:#d58fa8; --green-dark:#a95f7d; --green-light:#faeaf0;
+  --bg:#fff5f8; --border:#f2e1e8;
+}
+:root[data-theme="blue"] {
+  --green:#82a9d0; --green-dark:#527ba6; --green-light:#e8f1fa;
+  --bg:#f3f8fd; --border:#dfeaf4;
+}
+:root[data-theme="peach"] {
+  --green:#d49a78; --green-dark:#a66c4d; --green-light:#faeee6;
+  --bg:#fff7f1; --border:#f1e5dc;
+}
+:root[data-theme="butter"] {
+  --green:#c4aa62; --green-dark:#927a36; --green-light:#f7f1dc;
+  --bg:#fffdf3; --border:#eee8d5;
+}
+:root[data-theme="mint"] {
+  --green:#75aaa0; --green-dark:#4d8177; --green-light:#e5f3f0;
+  --bg:#f2faf8; --border:#dcece8;
+}
+
 * {
   box-sizing: border-box;
   font-family: 'Sarabun', sans-serif !important;
@@ -547,6 +573,24 @@ button {
  .day-float-panel.open { transform:translateY(0); }
  .day-float-backdrop { background:rgba(25,38,29,.22); }
 }
+
+
+.theme-picker { display:flex; flex-wrap:wrap; gap:10px; }
+.theme-option {
+  display:inline-flex; align-items:center; gap:8px; padding:9px 13px;
+  border:1px solid var(--border); border-radius:11px; background:#fff;
+  color:var(--text); font-size:13px; transition:.18s;
+}
+.theme-option:hover { border-color:var(--green); transform:translateY(-1px); }
+.theme-option[aria-pressed="true"] { border:2px solid var(--green); padding:8px 12px; background:var(--green-light); color:var(--green-dark); font-weight:700; }
+.theme-swatch { width:17px; height:17px; border-radius:50%; border:1px solid rgba(0,0,0,.08); flex-shrink:0; }
+.swatch-green{background:#789b83}.swatch-lavender{background:#b7a7df}.swatch-pink{background:#e6a9bf}
+.swatch-blue{background:#a9c9e8}.swatch-peach{background:#e8b395}.swatch-butter{background:#e7d48d}.swatch-mint{background:#9bcfc4}
+.site-credit {
+  padding:24px 8px 8px; text-align:center; color:var(--muted);
+  font-size:12px; letter-spacing:.35px;
+}
+@media(max-width:700px){.site-credit{padding:20px 4px 8px;font-size:11px}.theme-option{flex:1 1 calc(50% - 10px);justify-content:flex-start}}
 
 /* SETTINGS */
 .setting-row {
@@ -1707,7 +1751,28 @@ button {
       <div class="muted">Version 1.0</div>
     </div>
 
+    <div class="panel">
+      <div class="panel-header">
+        <div>
+          <h3 class="panel-title">สีพื้นหลังและธีม</h3>
+          <div class="muted">เลือกโทนสีพาสเทลที่ชอบ ธีมจะถูกจดจำในอุปกรณ์นี้</div>
+        </div>
+      </div>
+      <div class="theme-picker" role="group" aria-label="เลือกธีมสี">
+        <button type="button" class="theme-option" data-theme-choice="green" aria-pressed="false"><span class="theme-swatch swatch-green"></span>เขียว Sage</button>
+        <button type="button" class="theme-option" data-theme-choice="lavender" aria-pressed="false"><span class="theme-swatch swatch-lavender"></span>ลาเวนเดอร์</button>
+        <button type="button" class="theme-option" data-theme-choice="pink" aria-pressed="false"><span class="theme-swatch swatch-pink"></span>ชมพูพาสเทล</button>
+        <button type="button" class="theme-option" data-theme-choice="blue" aria-pressed="false"><span class="theme-swatch swatch-blue"></span>ฟ้าอ่อน</button>
+        <button type="button" class="theme-option" data-theme-choice="peach" aria-pressed="false"><span class="theme-swatch swatch-peach"></span>พีช</button>
+        <button type="button" class="theme-option" data-theme-choice="butter" aria-pressed="false"><span class="theme-swatch swatch-butter"></span>ครีมเหลือง</button>
+        <button type="button" class="theme-option" data-theme-choice="mint" aria-pressed="false"><span class="theme-swatch swatch-mint"></span>มิ้นต์</button>
+      </div>
+      <div class="muted" id="themeStatus" role="status" aria-live="polite" style="margin-top:12px">เลือกสีที่ต้องการได้เลย</div>
+    </div>
+
   </section>
+
+  <footer class="site-credit">2.1 strisrinan school</footer>
 
 </main>
 </div>
@@ -3690,6 +3755,29 @@ async function clearData() {
   if (error) { alert('ลบข้อมูลไม่สำเร็จ: ' + error.message); return; }
   await loadTasks();
 }
+
+/* PASTEL THEME */
+const availableThemes = ['green','lavender','pink','blue','peach','butter','mint'];
+function applyTheme(theme, save = false) {
+  const selected = availableThemes.includes(theme) ? theme : 'green';
+  if (selected === 'green') document.documentElement.removeAttribute('data-theme');
+  else document.documentElement.setAttribute('data-theme', selected);
+  document.querySelectorAll('[data-theme-choice]').forEach(button => {
+    const active = button.dataset.themeChoice === selected;
+    button.setAttribute('aria-pressed', String(active));
+  });
+  if (save) {
+    try { localStorage.setItem('edureminder-theme', selected); } catch (_) {}
+    const status = document.getElementById('themeStatus');
+    if (status) status.textContent = 'เปลี่ยนธีมเป็นสีที่เลือกแล้ว';
+  }
+}
+document.querySelectorAll('[data-theme-choice]').forEach(button => {
+  button.addEventListener('click', () => applyTheme(button.dataset.themeChoice, true));
+});
+let savedTheme = 'green';
+try { savedTheme = localStorage.getItem('edureminder-theme') || 'green'; } catch (_) {}
+applyTheme(savedTheme);
 
 /* RENDER */
 function renderAll() {
