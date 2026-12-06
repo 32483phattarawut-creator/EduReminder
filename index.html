@@ -1442,9 +1442,17 @@ button {
   <section class="page" id="calendar">
     <div class="panel">
       <div class="calendar-head">
-        <button class="btn btn-outline calendar-arrow" type="button" onclick="changeMonth(-1)" aria-label="เดือนก่อนหน้า" title="เดือนก่อนหน้า">&lt;</button>
+        <button class="btn btn-outline calendar-arrow" type="button" onclick="changeMonth(-1)" aria-label="เดือนก่อนหน้า" title="เดือนก่อนหน้า">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <path d="m15 18-6-6 6-6"/>
+          </svg>
+        </button>
         <div class="calendar-month" id="calendarMonth"></div>
-        <button class="btn btn-outline calendar-arrow" type="button" onclick="changeMonth(1)" aria-label="เดือนถัดไป" title="เดือนถัดไป">&gt;</button>
+        <button class="btn btn-outline calendar-arrow" type="button" onclick="changeMonth(1)" aria-label="เดือนถัดไป" title="เดือนถัดไป">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <path d="m9 18 6-6-6-6"/>
+          </svg>
+        </button>
       </div>
       <div class="calendar-grid" id="calendarGrid"></div>
     </div>
