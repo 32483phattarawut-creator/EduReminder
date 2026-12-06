@@ -1146,7 +1146,7 @@ button {
   display:grid!important;
   grid-template-columns:repeat(4,minmax(0,1fr))!important;
   grid-auto-flow:row!important;
-  grid-auto-rows:auto!important;
+  grid-auto-rows:112px!important;
   align-content:start!important;
   align-items:start!important;
   gap:9px!important;
@@ -1167,8 +1167,10 @@ button {
   width:100%!important;
   min-width:0!important;
   max-width:100%!important;
-  height:auto!important;
-  aspect-ratio:1 / 1!important;
+  height:112px!important;
+  min-height:112px!important;
+  max-height:112px!important;
+  aspect-ratio:auto!important;
   margin:0!important;
   padding:0!important;
   overflow:hidden!important;
@@ -1206,9 +1208,7 @@ button {
   }
 }
 .group-chat-read-status{display:block!important;margin-top:7px!important;color:var(--green-dark)!important;font-size:10px!important;text-align:right}
-@media(max-width:520px){
-  #gifPickerBackdrop .gif-picker-results{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}
-}
+/* Keep four columns on narrow screens too; do not override the picker grid. */
 
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
