@@ -3075,7 +3075,9 @@ function subscribeToUserGroupNotifications() {
 function renderGroupNotifications(){
   const list=document.getElementById('notificationList'),badge=document.getElementById('notificationBadge');if(!list||!badge)return;
   const count=groupNotifications.filter(x=>!x.read_at).length;badge.textContent=count>99?'99+':String(count);badge.hidden=!count;
-  list.innerHTML=groupNotifications.length?groupNotifications.map(x=>'<button class="notification-entry '+(x.read_at?'':'unread')+'" onclick="openGroupNotification(\\''+x.id+'\\')"><strong>'+escapeHTML(x.title)+'</strong><span>'+escapeHTML(x.message)+'</span><small>'+new Date(x.created_at).toLocaleString('th-TH')+'</small></button>').join(''):'<div class="empty">ยังไม่มีการแจ้งเตือน</div>';
+  list.innerHTML = groupNotifications.length
+    ? groupNotifications.map(x => `<button class="notification-entry ${x.read_at ? '' : 'unread'}" onclick="openGroupNotification('${x.id}')"><strong>${escapeHTML(x.title)}</strong><span>${escapeHTML(x.message)}</span><small>${new Date(x.created_at).toLocaleString('th-TH')}</small></button>`).join('')
+    : '<div class="empty">ยังไม่มีการแจ้งเตือน</div>';
 }
 function toggleGroupNotificationPanel(){const p=document.getElementById('notificationPanel');p.hidden=!p.hidden;if(!p.hidden)loadGroupNotifications();}
 async function markAllGroupNotificationsRead(){
