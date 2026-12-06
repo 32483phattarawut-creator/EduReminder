@@ -1451,7 +1451,10 @@ button {
             <h3 class="panel-title" id="activeGroupName">กลุ่มเรียน</h3>
             <div class="muted" id="activeGroupDescription"></div>
           </div>
-          <button class="btn btn-danger" type="button" onclick="leaveActiveStudyGroup()">ออกจากกลุ่ม</button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn btn-danger" id="deleteStudyGroupButton" type="button" onclick="deleteActiveStudyGroup()" hidden>ลบกลุ่ม</button>
+            <button class="btn btn-danger" type="button" onclick="leaveActiveStudyGroup()">ออกจากกลุ่ม</button>
+          </div>
         </div>
         <div class="group-members" id="activeGroupMembers"></div>
       </div>
@@ -3036,9 +3039,14 @@ async function loadActiveGroupContent() {
     ]);
     for (const result of [membersResult,tasksResult,announcementsResult,messagesResult]) if (result.error) throw result.error;
 
-    document.getElementById('activeGroupMembers').innerHTML = (membersResult.data || []).map(member =>
-      `<span class="group-member-chip">${escapeHTML(member.display_name)} · ${member.role === 'owner' ? 'เจ้าของ' : member.role === 'admin' ? 'ผู้ดูแล' : 'สมาชิก'}</span>`
-    ).join('');
+    const activeGroupRole = studyGroups.find(group => group.id === groupId)?.role;
+    document.getElementById('activeGroupMembers').innerHTML = (membersResult.data || []).map(member => {
+      const canRemove = ['owner','admin'].includes(activeGroupRole) && member.role !== 'owner'
+        && !(activeGroupRole === 'admin' && member.role === 'admin');
+      return `<span class="group-member-chip">${escapeHTML(member.display_name)} · ${member.role === 'owner' ? 'เจ้าของ' : member.role === 'admin' ? 'ผู้ดูแล' : 'สมาชิก'}
+        ${canRemove ? `<button type="button" class="icon-btn" style="padding:2px 5px" title="นำสมาชิกออก" onclick="removeStudyGroupMember('${member.user_id}')">×</button>` : ''}
+      </span>`;
+    }).join('');
 
     document.getElementById('groupTasksList').innerHTML = (tasksResult.data || []).map(task => `
       <div class="group-content-item">
@@ -3110,6 +3118,30 @@ document.getElementById('groupChatForm').addEventListener('submit', async event 
   document.getElementById('groupChatInput').value = '';
   await loadActiveGroupContent();
 });
+
+async function removeStudyGroupMember(userId) {
+  if (!activeStudyGroupId || !confirm('ต้องการนำสมาชิกคนนี้ออกจากกลุ่มใช่หรือไม่?')) return;
+  const { error } = await supabaseClient.rpc('remove_study_group_member', {
+    p_group_id: activeStudyGroupId, p_user_id: userId
+  });
+  if (error) { showGroupsMessage('นำสมาชิกออกไม่สำเร็จ: ' + error.message, true); return; }
+  showGroupsMessage('นำสมาชิกออกจากกลุ่มแล้ว');
+  await loadActiveGroupContent();
+}
+
+async function deleteActiveStudyGroup() {
+  if (!activeStudyGroupId || !confirm('ยืนยันลบกลุ่มนี้ใช่หรือไม่? งาน ประกาศ และแชตของกลุ่มจะถูกลบถาวร')) return;
+  const { error } = await supabaseClient.rpc('delete_study_group', { p_group_id: activeStudyGroupId });
+  if (error) { showGroupsMessage('ลบกลุ่มไม่สำเร็จ: ' + error.message, true); return; }
+  if (activeStudyGroupChannel) {
+    await supabaseClient.removeChannel(activeStudyGroupChannel);
+    activeStudyGroupChannel = null;
+  }
+  activeStudyGroupId = null;
+  document.getElementById('activeStudyGroup').hidden = true;
+  showGroupsMessage('ลบกลุ่มเรียบร้อยแล้ว');
+  await loadStudyGroups();
+}
 
 async function leaveActiveStudyGroup() {
   if (!activeStudyGroupId || !confirm('ต้องการออกจากกลุ่มนี้ใช่หรือไม่?')) return;
