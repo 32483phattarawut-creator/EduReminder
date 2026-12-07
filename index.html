@@ -1765,7 +1765,7 @@ button {
       <div class="panel-header">
         <div>
           <h3 class="panel-title">การแจ้งเตือนงาน</h3>
-          <div class="muted">ระบบจะส่ง LINE เมื่อถึงวันและเวลาครบกำหนดของแต่ละงาน ภายในช่วงวันที่ที่กำหนด</div>
+          <div class="muted">ระบบจะส่ง LINE แจ้งเตือนงานที่ยังไม่เสร็จทุกวัน ตามเวลาที่คุณกำหนด ภายในช่วงวันที่ที่เลือก</div>
         </div>
       </div>
 
@@ -1784,7 +1784,10 @@ button {
           <label class="form-label" for="notificationEndDate">วันที่หยุดแจ้งเตือน</label>
           <input class="field" type="date" id="notificationEndDate">
         </div>
-
+        <div class="form-group">
+          <label class="form-label" for="notificationTime">เวลาแจ้งเตือนประจำวัน</label>
+          <input class="field" type="time" id="notificationTime" value="08:00">
+        </div>
       </div>
 
       <div class="notification-status" id="notificationStatus" role="status" aria-live="polite">
@@ -2954,7 +2957,7 @@ async function loadNotificationSettings() {
   console.log('Current user ID:', currentUser.id);
   const { data, error } = await supabaseClient
     .from('notification_settings')
-    .select('enabled,start_date,end_date,timezone')
+    .select('enabled,start_date,end_date,notify_time,timezone')
     .eq('user_id', currentUser.id)
     .maybeSingle();
 
@@ -2967,10 +2970,11 @@ async function loadNotificationSettings() {
   document.getElementById('notificationEnabled').checked = data?.enabled ?? false;
   document.getElementById('notificationStartDate').value = data?.start_date || '';
   document.getElementById('notificationEndDate').value = data?.end_date || '';
+  document.getElementById('notificationTime').value = (data?.notify_time || '08:00:00').slice(0, 5);
 
   status.textContent = data
     ? (data.enabled
-        ? 'เปิดใช้งานแล้ว ระบบจะส่ง LINE ตามเวลาครบกำหนดของแต่ละงานภายในช่วงวันที่นี้'
+        ? `เปิดใช้งานแล้ว ระบบจะส่ง LINE ทุกวันเวลา ${(data.notify_time || '08:00:00').slice(0, 5)} น. สำหรับงานที่ยังไม่เสร็จ`
         : 'ขณะนี้ปิดการแจ้งเตือนอยู่ การตั้งค่าของคุณยังคงถูกบันทึกไว้')
     : 'ยังไม่มีการตั้งค่า กรุณากำหนดข้อมูลแล้วกดบันทึก';
 }
@@ -2984,6 +2988,7 @@ async function saveNotificationSettings() {
   const enabled = document.getElementById('notificationEnabled').checked;
   const startDate = document.getElementById('notificationStartDate').value;
   const endDate = document.getElementById('notificationEndDate').value;
+  const notifyTime = document.getElementById('notificationTime').value;
   const status = document.getElementById('notificationStatus');
   const button = document.getElementById('saveNotificationButton');
 
@@ -3010,6 +3015,7 @@ async function saveNotificationSettings() {
         enabled,
         start_date: startDate || null,
         end_date: endDate || null,
+        notify_time: notifyTime || '08:00',
         timezone: 'Asia/Bangkok',
         updated_at: new Date().toISOString()
       }, { onConflict: 'user_id' });
@@ -3017,7 +3023,7 @@ async function saveNotificationSettings() {
     if (error) throw error;
 
     status.textContent = enabled
-      ? 'บันทึกสำเร็จ! ระบบจะแจ้งเตือนตามเวลาครบกำหนดของแต่ละงาน'
+      ? `บันทึกสำเร็จ! ระบบจะแจ้งเตือนทุกวันเวลา ${notifyTime || '08:00'} น.`
       : 'บันทึกสำเร็จ! ขณะนี้ปิดการแจ้งเตือนอยู่';
 
     alert('บันทึกการตั้งค่าสำเร็จ');
