@@ -24,8 +24,15 @@ Deno.serve(async (req) => {
   const subject = Deno.env.get("VAPID_SUBJECT") || "";
   const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
-  if (!publicKey || !privateKey || !subject || !supabaseUrl || !serviceRoleKey) {
-    return Response.json({ error: "Push sender is not configured" }, { status: 500, headers: corsHeaders });
+  const missing = [
+    !publicKey && "VAPID_PUBLIC_KEY",
+    !privateKey && "VAPID_PRIVATE_KEY",
+    !subject && "VAPID_SUBJECT",
+    !supabaseUrl && "SUPABASE_URL",
+    !serviceRoleKey && "SUPABASE_SERVICE_ROLE_KEY",
+  ].filter(Boolean);
+  if (missing.length) {
+    return Response.json({ error: "Push sender is not configured", missing }, { status: 500, headers: corsHeaders });
   }
 
   webpush.setVapidDetails(subject, publicKey, privateKey);
