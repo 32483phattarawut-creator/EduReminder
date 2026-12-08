@@ -33,7 +33,7 @@ Deno.serve(async (req) => {
 
   const [taskResult, chatResult] = await Promise.all([
     db.from("study_group_notifications")
-      .select("id,recipient_user_id,title,message,group_id")
+      .select("id,recipient_user_id,title,message,group_id,created_at")
       .is("push_sent_at", null)
       .order("created_at", { ascending: true })
       .limit(100),
