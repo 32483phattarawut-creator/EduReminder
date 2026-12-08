@@ -4,7 +4,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-cron-secret",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
 };
 
 Deno.serve(async (req) => {
@@ -31,25 +31,45 @@ Deno.serve(async (req) => {
   webpush.setVapidDetails(subject, publicKey, privateKey);
   const db = createClient(supabaseUrl, serviceRoleKey, { auth: { persistSession: false } });
 
-  const { data: notifications, error } = await db
-    .from("study_group_notifications")
-    .select("id,recipient_user_id,title,message,group_id")
-    .is("push_sent_at", null)
-    .order("created_at", { ascending: true })
-    .limit(100);
-  if (error) return Response.json({ error: error.message }, { status: 500, headers: corsHeaders });
+  const [taskResult, chatResult] = await Promise.all([
+    db.from("study_group_notifications")
+      .select("id,recipient_user_id,title,message,group_id")
+      .is("push_sent_at", null)
+      .order("created_at", { ascending: true })
+      .limit(100),
+    db.from("study_group_chat_notifications")
+      .select("id,recipient_user_id,title,message,group_id")
+      .is("push_sent_at", null)
+      .order("created_at", { ascending: true })
+      .limit(100),
+  ]);
+
+  if (taskResult.error) {
+    return Response.json({ error: taskResult.error.message }, { status: 500, headers: corsHeaders });
+  }
+  if (chatResult.error) {
+    return Response.json({ error: chatResult.error.message }, { status: 500, headers: corsHeaders });
+  }
+
+  const queue = [
+    ...(taskResult.data || []).map(item => ({ ...item, source: "study_group_notifications" })),
+    ...(chatResult.data || []).map(item => ({ ...item, source: "study_group_chat_notifications" })),
+  ].sort((a, b) => Date.parse(a.created_at || "") - Date.parse(b.created_at || ""));
 
   let sent = 0;
   let failed = 0;
   let removed = 0;
-  for (const item of notifications || []) {
+  let processed = 0;
+
+  for (const item of queue) {
     const { data: subscriptions, error: subError } = await db
       .from("study_group_push_subscriptions")
       .select("endpoint,subscription")
       .eq("user_id", item.recipient_user_id);
-    if (subError) { failed++; continue; }
-    let itemFailed = false;
 
+    if (subError) { failed++; continue; }
+
+    let itemFailed = false;
     for (const sub of subscriptions || []) {
       try {
         await webpush.sendNotification(sub.subscription, JSON.stringify({
@@ -74,13 +94,26 @@ Deno.serve(async (req) => {
 
     if (!itemFailed) {
       const { error: markError } = await db
-        .from("study_group_notifications")
+        .from(item.source)
         .update({ push_sent_at: new Date().toISOString() })
         .eq("id", item.id)
         .is("push_sent_at", null);
-      if (markError) { failed++; console.error("Could not mark push as processed", markError.message); }
+
+      if (markError) {
+        failed++;
+        console.error("Could not mark push as processed", markError.message);
+      } else {
+        processed++;
+      }
     }
   }
 
-  return Response.json({ success: true, processed: notifications?.length || 0, sent, failed, removed }, { headers: corsHeaders });
+  return Response.json({
+    success: true,
+    processed,
+    queued: queue.length,
+    sent,
+    failed,
+    removed
+  }, { headers: corsHeaders });
 });
