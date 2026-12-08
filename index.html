@@ -1984,7 +1984,19 @@ button {
   <div class="muted" style="margin-top:5px">
     เลือกเวลาที่ต้องส่งงาน โดยใช้เวลาในประเทศไทย
   </div>
+</div>
+
+<div class="group-task-fields">
+  <div class="form-group">
+    <label class="form-label" for="taskReminderDate">วันที่แจ้งเตือน</label>
+    <input class="field" type="date" id="taskReminderDate">
   </div>
+  <div class="form-group">
+    <label class="form-label" for="taskReminderTime">เวลาแจ้งเตือน</label>
+    <input class="field" type="time" id="taskReminderTime">
+  </div>
+</div>
+<div class="muted" style="margin:-5px 0 14px">กำหนดวันและเวลาที่ต้องการให้ระบบแจ้งเตือนงานนี้โดยเฉพาะ หากไม่กำหนด ระบบจะใช้เวลาแจ้งเตือน LINE ตามการตั้งค่ารวม</div>
       
       <div class="form-group">
         <label class="form-label">รายละเอียดเพิ่มเติม</label>
@@ -2709,7 +2721,7 @@ async function loadTasks() {
   if (!currentUser) return;
   const { data, error } = await supabaseClient
     .from('tasks')
-    .select('id,title,description,task_type,due_at,status,priority,created_at,subject_id,subjects(name)')
+    .select('id,title,description,task_type,due_at,remind_at,status,priority,created_at,subject_id,subjects(name)')
     .eq('user_id', currentUser.id)
     .order('due_at', { ascending: true });
   if (error) throw error;
@@ -2722,6 +2734,8 @@ tasks = (data || []).map(row => ({
   priority: row.priority || 'normal',
   date: timestampToDate(row.due_at),
   time: timestampToTime(row.due_at),
+  reminderDate: row.remind_at ? timestampToDate(row.remind_at) : '',
+  reminderTime: row.remind_at ? timestampToTime(row.remind_at) : '',
   description: row.description || '',
   completed: row.status === 'completed' || row.status === 'done',
   createdAt: row.created_at
@@ -4040,6 +4054,8 @@ function openModal(id = null, presetDate = null) {
 
     const savedTime = String(task.time || '').slice(0, 5);
     timeInput.value = savedTime || '23:59';
+    document.getElementById('taskReminderDate').value = task.reminderDate || '';
+    document.getElementById('taskReminderTime').value = task.reminderTime || '';
   }
 
   document.getElementById('taskModal').classList.add('show');
@@ -4065,6 +4081,8 @@ const taskData = {
   priority: document.getElementById('taskPriority').value,
   date: document.getElementById('taskDate').value,
   time: document.getElementById('taskTime').value,
+  reminderDate: document.getElementById('taskReminderDate').value,
+  reminderTime: document.getElementById('taskReminderTime').value,
   description: document.getElementById('taskDescription').value.trim()
 };
 
@@ -4072,6 +4090,14 @@ const taskData = {
   alert('กรุณากรอกชื่องาน วันที่ และเวลาครบกำหนด');
   return;
 }
+  if (!!taskData.reminderDate !== !!taskData.reminderTime) {
+    alert('กรุณาเลือกทั้งวันที่และเวลาแจ้งเตือน หรือเว้นว่างทั้งสองช่อง');
+    return;
+  }
+  if (taskData.reminderDate && dateTimeToTimestamp(taskData.reminderDate, taskData.reminderTime) >= dateTimeToTimestamp(taskData.date, taskData.time)) {
+    alert('เวลาแจ้งเตือนต้องอยู่ก่อนเวลาครบกำหนดส่งงาน');
+    return;
+  }
   const submitButton = event.submitter;
   if (submitButton) submitButton.disabled = true;
   try {
@@ -4084,6 +4110,7 @@ const taskData = {
       task_type: taskData.type,
       priority: taskData.priority,
       due_at: dateTimeToTimestamp(taskData.date, taskData.time),
+      remind_at: taskData.reminderDate ? dateTimeToTimestamp(taskData.reminderDate, taskData.reminderTime) : null,
       status: id ? (tasks.find(t => t.id === id)?.completed ? 'completed' : 'pending') : 'pending',
       updated_at: new Date().toISOString()
     };
