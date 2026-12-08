@@ -69,11 +69,11 @@ begin
     timeout_milliseconds := 10000
   );
 end;
-$;
+$$;
 
 revoke all on function public.dispatch_group_task_web_push() from public, anon, authenticated;
 
-do $
+do $$
 begin
   if exists (select 1 from pg_extension where extname = 'pg_cron')
      and exists (select 1 from pg_extension where extname = 'pg_net') then
