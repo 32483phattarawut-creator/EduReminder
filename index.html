@@ -3602,7 +3602,7 @@ async function loadActiveGroupContent() {
       const content = message.deleted_at
         ? '<div class="group-chat-recalled">ข้อความนี้ถูกยกเลิกแล้ว</div>'
         : fileData
-          ? `<div class="group-chat-file"><span class="group-chat-file-icon">📎</span><div class="group-chat-file-info"><strong>${escapeHTML(fileData.name)}</strong><small>${(Number(fileData.size || 0) / (1024 * 1024)).toFixed(2)} MB</small></div><button type="button" class="group-chat-action" onclick="downloadGroupChatFile('${escapeHTML(fileData.path)}','${escapeHTML(fileData.name)}')">ดาวน์โหลด</button></div>`
+          ? `<div class="group-chat-file"><span class="group-chat-file-icon">📎</span><div class="group-chat-file-info"><strong>${escapeHTML(fileData.name)}</strong><small>${(Number(fileData.size || 0) / (1024 * 1024)).toFixed(2)} MB</small></div><button type="button" class="group-chat-action" onclick="downloadGroupChatFileForMessage('${message.id}')">ดาวน์โหลด</button></div>`
           : gifUrl
             ? `<img class="group-chat-gif" src="${escapeHTML(gifUrl)}" alt="GIF ที่ส่งในแชต" loading="lazy">`
             : escapeHTML(message.body).replace(/\\n/g, '<br>');
@@ -3802,6 +3802,11 @@ async function downloadGroupChatFile(path, fileName) {
   const { data, error } = await supabaseClient.storage.from('group-chat-files').createSignedUrl(path, 60, { download: fileName });
   if (error || !data?.signedUrl) { showGroupsMessage('เปิดไฟล์ไม่สำเร็จ: ' + (error?.message || 'ไม่สามารถสร้างลิงก์ได้'), true); return; }
   window.open(data.signedUrl, '_blank', 'noopener');
+}
+function downloadGroupChatFileForMessage(messageId) {
+  const message=activeGroupChatMessages.find(item=>item.id===messageId);
+  const file=getGroupMessageFileData(message?.body);
+  if(file) downloadGroupChatFile(file.path,file.name);
 }
 async function uploadGroupChatFile(file) {
   if (!activeStudyGroupId || !currentUser || !file) return;
