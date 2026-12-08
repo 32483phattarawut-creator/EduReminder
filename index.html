@@ -3454,6 +3454,8 @@ async function openStudyGroup(groupId, refreshList = true) {
   const group = studyGroups.find(item => item.id === groupId);
   if (!group) return;
   if (activeStudyGroupId !== groupId || !activeStudyGroupChannel) {
+    cancelGroupReply();
+    activeGroupChatMessages = [];
     activeStudyGroupId = groupId;
     subscribeToActiveStudyGroup(groupId);
   }
