@@ -3268,11 +3268,21 @@ async function enableDeviceNotifications(){
     const config = await configResponse.json();
     if (!configResponse.ok || !config.publicKey) throw new Error(config.error || 'ยังไม่ได้ตั้งค่า VAPID Public Key บนเซิร์ฟเวอร์');
 
+    const applicationServerKey = groupPushBase64ToBytes(config.publicKey);
     let subscription = await registration.pushManager.getSubscription();
+    if (subscription) {
+      const currentKey = subscription.options?.applicationServerKey;
+      const sameKey = currentKey && currentKey.byteLength === applicationServerKey.byteLength
+        && applicationServerKey.every((byte, index) => byte === new Uint8Array(currentKey)[index]);
+      if (!sameKey) {
+        await subscription.unsubscribe();
+        subscription = null;
+      }
+    }
     if (!subscription) {
       subscription = await registration.pushManager.subscribe({
         userVisibleOnly: true,
-        applicationServerKey: groupPushBase64ToBytes(config.publicKey)
+        applicationServerKey
       });
     }
 
