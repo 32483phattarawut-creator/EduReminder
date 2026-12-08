@@ -3605,7 +3605,7 @@ async function loadActiveGroupContent() {
       const readStatus = message.sender_id === currentUser.id
         ? `<small class="group-chat-read-status">อ่านแล้ว ${readCounts.get(message.id) || 0} คน</small>`
         : '';
-      const canRecall = message.sender_id === currentUser.id || ['owner','admin'].includes(activeGroupRole);
+      const canRecall = message.sender_id === currentUser.id;
       const actions = message.deleted_at ? '' : `<div class="group-chat-message-actions"><button type="button" class="group-chat-action" onclick="startGroupReply('${message.id}')">ตอบกลับ</button>${canRecall ? `<button type="button" class="group-chat-action danger" onclick="recallGroupChatMessage('${message.id}')">ยกเลิกข้อความ</button>` : ''}</div>`;
       return `<div class="group-chat-message ${message.sender_id === currentUser.id ? 'mine' : ''}" data-message-id="${message.id}">
         <small>${escapeHTML(message.sender_name)} · ${new Date(message.created_at).toLocaleString('th-TH')}</small>
