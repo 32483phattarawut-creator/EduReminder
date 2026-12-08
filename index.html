@@ -1642,7 +1642,7 @@ button {
     <div id="activeStudyGroup" class="group-workspace" hidden>
       <div class="panel group-workspace-header">
         <div class="group-workspace-heading"><button class="btn btn-outline" type="button" onclick="backToStudyGroups()">← กลับไปกลุ่มที่เข้าร่วม</button><div><h3 class="panel-title" id="activeGroupName">กลุ่มเรียน</h3><div class="muted" id="activeGroupDescription"></div></div></div>
-        <div class="group-workspace-actions"><button class="btn btn-outline" id="createGroupInviteButton" type="button" onclick="createStudyGroupInvite()">ลิงก์เชิญ</button><button class="btn btn-danger" id="deleteStudyGroupButton" type="button" onclick="deleteActiveStudyGroup()" hidden>ลบกลุ่ม</button><button class="btn btn-danger" type="button" onclick="leaveActiveStudyGroup()">ออกจากกลุ่ม</button></div>
+        <div class="group-workspace-actions"><button class="btn btn-primary" type="button" onclick="enableDeviceNotifications()">เปิดแจ้งเตือนบนอุปกรณ์</button><button class="btn btn-outline" id="createGroupInviteButton" type="button" onclick="createStudyGroupInvite()">ลิงก์เชิญ</button><button class="btn btn-danger" id="deleteStudyGroupButton" type="button" onclick="deleteActiveStudyGroup()" hidden>ลบกลุ่ม</button><button class="btn btn-danger" type="button" onclick="leaveActiveStudyGroup()">ออกจากกลุ่ม</button></div>
       </div>
       <nav class="group-tabs" aria-label="เมนูภายในกลุ่ม">
         <button type="button" class="group-tab active" data-group-tab="chat" aria-selected="true" onclick="showGroupTab('chat')">แชท</button>
