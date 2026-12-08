@@ -15,7 +15,7 @@ Deno.serve(async (req) => {
     return Response.json({ publicKey }, { headers: corsHeaders });
   }
 
-  const cronSecret = Deno.env.get("GROUP_PUSH_CRON_SECRET") || "";
+  const cronSecret = Deno.env.get("GROUP_PUSH_CRON_SECRET") || Deno.env.get("CRON_SECRET") || "";
   if (!cronSecret || req.headers.get("x-cron-secret") !== cronSecret) {
     return Response.json({ error: "Unauthorized" }, { status: 401, headers: corsHeaders });
   }
