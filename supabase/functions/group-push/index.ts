@@ -45,7 +45,7 @@ Deno.serve(async (req) => {
       .order("created_at", { ascending: true })
       .limit(100),
     db.from("study_group_chat_notifications")
-      .select("id,recipient_user_id,title,message,group_id")
+      .select("id,recipient_user_id,title,message,group_id,created_at")
       .is("push_sent_at", null)
       .order("created_at", { ascending: true })
       .limit(100),
@@ -94,7 +94,7 @@ Deno.serve(async (req) => {
         } else {
           failed++;
           itemFailed = true;
-          console.error("Web Push delivery failed", status || "", err?.message || err);
+          console.error("Web Push delivery failed", status || "", err?.body || err?.message || err);
         }
       }
     }
