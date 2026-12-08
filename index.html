@@ -4168,6 +4168,7 @@ function taskHTML(task) {
           <span class="priority-tag priority-${task.priority || 'normal'}">${priorityName(task.priority)}</span>
           <span>${escapeHTML(task.subject || 'ไม่ระบุวิชา')}</span>
           <span>ครบกำหนด ${formatDate(task.date)} เวลา ${escapeHTML(task.time || '23:59')} น.</span>
+          ${task.reminderDate && task.reminderTime ? `<span class="tag">แจ้งเตือน ${formatDate(task.reminderDate)} เวลา ${escapeHTML(task.reminderTime)} น.</span>` : ''}
           <span class="tag ${typeClass(task.type)}">${typeName(task.type)}</span>
           ${task.completed ? '<span class="tag">เสร็จแล้ว</span>' : ''}
         </div>
