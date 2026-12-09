@@ -3513,7 +3513,7 @@ async function loadActiveGroupContent() {
         && !(activeGroupRole === 'admin' && member.role === 'admin');
       const name = member.display_name || 'สมาชิก';
       const initial = escapeHTML(name.trim().charAt(0).toUpperCase() || 'M');
-      const avatarUrl = typeof member.avatar_url === 'string' && /^https?:\\/\\//i.test(member.avatar_url)
+      const avatarUrl = typeof member.avatar_url === 'string' && (member.avatar_url.startsWith('https://') || member.avatar_url.startsWith('http://'))
         ? escapeHTML(member.avatar_url)
         : '';
       return `<div class="group-member-row">
