@@ -988,6 +988,7 @@ button {
 .group-chat-reply-cancel{border:0;background:transparent;color:var(--muted);font-size:21px;line-height:1}
 .group-chat-reply-quote{display:flex;flex-direction:column;gap:2px;padding:6px 9px;margin:4px 0 7px;border-left:3px solid var(--green);border-radius:6px;background:var(--green-light);font-size:11px}
 .group-chat-reply-quote span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}
+.group-chat-typing{font-size:11px;color:var(--muted);padding:3px 8px}.group-chat-typing[hidden]{display:none!important}
 .group-chat-reactions{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}.group-chat-reaction{border:1px solid var(--border);background:var(--white);border-radius:999px;padding:3px 9px;font-size:12px;cursor:pointer}.group-chat-reaction.active{border-color:var(--green);background:var(--green-light)}
 .group-chat-recalled{font-size:12px;color:var(--muted);font-style:italic;padding:4px 0}
 .group-chat-message-actions{display:flex;gap:12px;margin-top:7px}
@@ -1670,7 +1671,7 @@ button {
         <button type="button" class="group-tab" data-group-tab="announcements" aria-selected="false" onclick="showGroupTab('announcements')">ประกาศ</button>
         <button type="button" class="group-tab" data-group-tab="members" aria-selected="false" onclick="showGroupTab('members')">สมาชิก</button>
       </nav>
-      <section class="group-tab-panel" id="groupTabChat"><div class="panel group-chat-panel"><div class="panel-header"><div><h3 class="panel-title">แชทกลุ่ม</h3><div class="muted">พื้นที่สนทนาของสมาชิกในกลุ่ม</div></div><button class="btn btn-outline" type="button" onclick="loadActiveGroupContent()">รีเฟรชแชต</button></div><div id="groupChatMessages" class="group-chat-messages" aria-live="polite" aria-label="ข้อความในแชทกลุ่ม"></div><form id="groupChatForm" class="group-inline-form group-chat-composer"><div class="group-chat-reply-preview" id="groupChatReplyPreview" hidden><div><strong id="groupChatReplyName">ตอบกลับ</strong><span id="groupChatReplyText"></span></div><button type="button" class="group-chat-reply-cancel" onclick="cancelGroupReply()" aria-label="ยกเลิกการตอบกลับ">×</button></div><input class="field" id="groupChatInput" maxlength="2000" autocomplete="off" placeholder="พิมพ์ข้อความถึงสมาชิก..."><input id="groupChatFileInput" type="file" hidden><button class="btn btn-outline" type="button" onclick="document.getElementById('groupChatFileInput').click()" aria-label="แนบไฟล์" title="แนบไฟล์">📎 แนบไฟล์</button><button class="btn btn-outline group-gif-button" type="button" onclick="openGifPicker()">GIF</button><button class="btn btn-primary" type="submit">ส่ง</button></form></div></section>
+      <section class="group-tab-panel" id="groupTabChat"><div class="panel group-chat-panel"><div class="panel-header"><div><h3 class="panel-title">แชทกลุ่ม</h3><div class="muted">พื้นที่สนทนาของสมาชิกในกลุ่ม</div></div><button class="btn btn-outline" type="button" onclick="loadActiveGroupContent()">รีเฟรชแชต</button></div><div id="groupChatTyping" class="group-chat-typing" aria-live="polite" hidden></div><div id="groupChatMessages" class="group-chat-messages" aria-live="polite" aria-label="ข้อความในแชทกลุ่ม"></div><form id="groupChatForm" class="group-inline-form group-chat-composer"><div class="group-chat-reply-preview" id="groupChatReplyPreview" hidden><div><strong id="groupChatReplyName">ตอบกลับ</strong><span id="groupChatReplyText"></span></div><button type="button" class="group-chat-reply-cancel" onclick="cancelGroupReply()" aria-label="ยกเลิกการตอบกลับ">×</button></div><input class="field" id="groupChatInput" maxlength="2000" autocomplete="off" placeholder="พิมพ์ข้อความถึงสมาชิก..."><input id="groupChatFileInput" type="file" hidden><button class="btn btn-outline" type="button" onclick="document.getElementById('groupChatFileInput').click()" aria-label="แนบไฟล์" title="แนบไฟล์">📎 แนบไฟล์</button><button class="btn btn-outline group-gif-button" type="button" onclick="openGifPicker()">GIF</button><button class="btn btn-primary" type="submit">ส่ง</button></form></div></section>
       <section class="group-tab-panel" id="groupTabTasks" hidden>
         <div class="panel">
           <div class="panel-header"><div><h3 class="panel-title">งานของกลุ่ม</h3><div class="muted">เพิ่มรายละเอียด กำหนดส่ง และมอบหมายงานให้สมาชิกได้</div></div></div>
@@ -3363,6 +3364,8 @@ let activeGroupChatMessages = [];
 let replyingToGroupMessage = null;
 let groupMessageReadObserver = null;
 const pendingGroupReadIds = new Set();
+let groupTypingTimeout = null;
+let groupTypingLastSent = 0;
 
 function subscribeToActiveStudyGroup(groupId) {
   if (activeStudyGroupChannel) {
@@ -3371,6 +3374,15 @@ function subscribeToActiveStudyGroup(groupId) {
   }
   activeStudyGroupChannel = supabaseClient
     .channel('study-group-' + groupId)
+    .on('broadcast', { event: 'typing' }, ({ payload }) => {
+      if (!payload || payload.user_id === currentUser?.id) return;
+      const indicator = document.getElementById('groupChatTyping');
+      if (!indicator) return;
+      indicator.textContent = (payload.name || 'สมาชิก') + ' กำลังพิมพ์...';
+      indicator.hidden = false;
+      clearTimeout(groupTypingTimeout);
+      groupTypingTimeout = setTimeout(() => { indicator.hidden = true; }, 2200);
+    })
     .on('postgres_changes', { event: '*', schema: 'public', table: 'study_group_messages', filter: 'group_id=eq.' + groupId }, () => loadActiveGroupContent())
     .on('postgres_changes', { event: '*', schema: 'public', table: 'study_group_message_reactions', filter: 'group_id=eq.' + groupId }, () => loadActiveGroupContent())
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'study_group_message_reads', filter: 'group_id=eq.' + groupId }, () => loadActiveGroupContent())
@@ -3676,11 +3688,10 @@ async function loadActiveGroupContent() {
       const messageReactions = reactionsByMessage.get(message.id) || [];
       const reactionCounts = ['👍','❤️','😂','😮','😢','🙏'].map(emoji => {
         const rows = messageReactions.filter(row => row.emoji === emoji);
-        if (!rows.length) return '';
         const mineReaction = rows.some(row => row.user_id === currentUser.id);
-        return `<button type="button" class="group-chat-reaction ${mineReaction ? 'active' : ''}" onclick="toggleGroupChatReaction('${message.id}','${emoji}')">${emoji} ${rows.length}</button>`;
+        return `<button type="button" class="group-chat-reaction ${mineReaction ? 'active' : ''}" onclick="toggleGroupChatReaction('${message.id}','${emoji}')" aria-label="แสดงความรู้สึก ${emoji}">${emoji}${rows.length ? ' ' + rows.length : ''}</button>`;
       }).join('');
-      const quickReactions = message.deleted_at ? '' : `<div class="group-chat-reactions">${reactionCounts}<button type="button" class="group-chat-action" onclick="toggleGroupChatReaction('${message.id}','👍')" aria-label="เพิ่มความรู้สึก">＋</button></div>`;
+      const quickReactions = message.deleted_at ? '' : `<div class="group-chat-reactions">${reactionCounts}</div>`;
       return `<div class="group-chat-message ${mine ? 'mine' : ''}" data-message-id="${message.id}">
         <small>${escapeHTML(message.sender_name)} · ${new Date(message.created_at).toLocaleString('th-TH')}${message.edited_at ? ' · แก้ไขแล้ว' : ''}</small>
         ${replyMarkup}
@@ -3811,6 +3822,18 @@ document.getElementById('groupChatForm').addEventListener('submit', async event 
   const body = document.getElementById('groupChatInput').value.trim();
   if (!body) return;
   await sendGroupChatBody(body);
+});
+
+document.getElementById('groupChatInput').addEventListener('input', () => {
+  if (!activeStudyGroupChannel || !currentUser) return;
+  const now = Date.now();
+  if (now - groupTypingLastSent < 900) return;
+  groupTypingLastSent = now;
+  activeStudyGroupChannel.send({
+    type: 'broadcast',
+    event: 'typing',
+    payload: { user_id: currentUser.id, name: currentUser.user_metadata?.display_name || 'สมาชิก' }
+  });
 });
 
 const GIPHY_API_KEY = 'BJK8hEJhIpKpQjTwrbforH5CjSuwtYSN';
