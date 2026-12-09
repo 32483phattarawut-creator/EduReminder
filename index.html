@@ -2088,9 +2088,42 @@ function updateSidebarUser() {
   nameEl.textContent = label;
   const avatarUrl = currentUser?.user_metadata?.avatar_url;
   const initial = escapeHTML(String(label).trim().charAt(0).toUpperCase() || 'U');
+
+  const applyCircularAvatar = (container, size) => {
+    if (!container) return;
+    ['width','height','min-width','min-height','max-width','max-height'].forEach(prop =>
+      container.style.setProperty(prop, size + 'px', 'important')
+    );
+    container.style.setProperty('box-sizing', 'border-box', 'important');
+    container.style.setProperty('aspect-ratio', '1 / 1', 'important');
+    container.style.setProperty('padding', '0', 'important');
+    container.style.setProperty('border-radius', '50%', 'important');
+    container.style.setProperty('overflow', 'hidden', 'important');
+    container.style.setProperty('clip-path', 'circle(50% at 50% 50%)', 'important');
+    container.style.setProperty('-webkit-clip-path', 'circle(50% at 50% 50%)', 'important');
+    const img = container.querySelector('img');
+    if (img) {
+      ['width','height','min-width','min-height','max-width','max-height'].forEach(prop =>
+        img.style.setProperty(prop, '100%', 'important')
+      );
+      img.style.setProperty('display', 'block', 'important');
+      img.style.setProperty('box-sizing', 'border-box', 'important');
+      img.style.setProperty('object-fit', 'cover', 'important');
+      img.style.setProperty('object-position', 'center', 'important');
+      img.style.setProperty('border-radius', '50%', 'important');
+      img.style.setProperty('clip-path', 'circle(50% at 50% 50%)', 'important');
+      img.style.setProperty('-webkit-clip-path', 'circle(50% at 50% 50%)', 'important');
+    }
+  };
+
   avatarEl.innerHTML = avatarUrl ? `<img src="${escapeHTML(avatarUrl)}" alt="รูปโปรไฟล์">` : initial;
+  applyCircularAvatar(avatarEl, 40);
+
   const preview = document.getElementById('profileAvatarPreview');
-  if (preview) preview.innerHTML = avatarUrl ? `<img src="${escapeHTML(avatarUrl)}" alt="รูปโปรไฟล์">` : initial;
+  if (preview) {
+    preview.innerHTML = avatarUrl ? `<img src="${escapeHTML(avatarUrl)}" alt="รูปโปรไฟล์">` : initial;
+    applyCircularAvatar(preview, 76);
+  }
 }
 
 const pageInfo = {
