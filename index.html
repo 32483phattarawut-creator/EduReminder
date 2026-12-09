@@ -988,6 +988,7 @@ button {
 .group-chat-reply-cancel{border:0;background:transparent;color:var(--muted);font-size:21px;line-height:1}
 .group-chat-reply-quote{display:flex;flex-direction:column;gap:2px;padding:6px 9px;margin:4px 0 7px;border-left:3px solid var(--green);border-radius:6px;background:var(--green-light);font-size:11px}
 .group-chat-reply-quote span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}
+.group-chat-image-wrap{margin:8px 0;max-width:min(100%,360px)}.group-chat-image{display:block;width:auto;height:auto;max-width:100%;max-height:420px;object-fit:contain;border-radius:14px;cursor:zoom-in}.group-chat-image-wrap figcaption{font-size:11px;color:var(--muted);margin-top:4px;overflow-wrap:anywhere}
 .group-chat-typing{font-size:11px;color:var(--muted);padding:3px 8px}.group-chat-typing[hidden]{display:none!important}
 .group-chat-reactions{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}.group-chat-reaction{border:1px solid var(--border);background:var(--white);border-radius:999px;padding:3px 9px;font-size:12px;cursor:pointer}.group-chat-reaction.active{border-color:var(--green);background:var(--green-light)}
 .group-chat-recalled{font-size:12px;color:var(--muted);font-style:italic;padding:4px 0}
@@ -3611,6 +3612,14 @@ async function loadActiveGroupContent() {
     const hiddenIds = new Set((hiddenResult.data || []).map(row => row.message_id));
     chatMessages = chatMessages.filter(message => !hiddenIds.has(message.id));
     activeGroupChatMessages = chatMessages;
+    const imageUrlsByMessage = new Map();
+    await Promise.all(chatMessages.map(async message => {
+      const file = getGroupMessageFileData(message.body);
+      if (!file || !/^image\\/(jpeg|png|webp|gif|avif)$/i.test(file.type || '')) return;
+      if (!file.path.startsWith(groupId + '/')) return;
+      const { data, error } = await supabaseClient.storage.from('group-chat-files').createSignedUrl(file.path, 3600);
+      if (!error && data?.signedUrl) imageUrlsByMessage.set(message.id, data.signedUrl);
+    }));
     const reactionsByMessage = new Map();
     (reactionResult.data || []).forEach(row => {
       if (!reactionsByMessage.has(row.message_id)) reactionsByMessage.set(row.message_id, []);
@@ -3669,8 +3678,10 @@ async function loadActiveGroupContent() {
         : '';
       const content = message.deleted_at
         ? '<div class="group-chat-recalled">ข้อความนี้ถูกยกเลิกแล้ว</div>'
-        : fileData
-          ? `<div class="group-chat-file"><span class="group-chat-file-icon">📎</span><div class="group-chat-file-info"><strong>${escapeHTML(fileData.name)}</strong><small>${(Number(fileData.size || 0) / (1024 * 1024)).toFixed(2)} MB</small></div><button type="button" class="group-chat-action" onclick="downloadGroupChatFileForMessage('${message.id}')">ดาวน์โหลด</button></div>`
+        : fileData && imageUrlsByMessage.has(message.id)
+          ? `<figure class="group-chat-image-wrap"><img class="group-chat-image" src="${escapeHTML(imageUrlsByMessage.get(message.id))}" alt="${escapeHTML(fileData.name)}" loading="lazy" onclick="window.open(this.src,'_blank','noopener')"><figcaption>${escapeHTML(fileData.name)}</figcaption></figure>`
+          : fileData
+            ? `<div class="group-chat-file"><span class="group-chat-file-icon">📎</span><div class="group-chat-file-info"><strong>${escapeHTML(fileData.name)}</strong><small>${(Number(fileData.size || 0) / (1024 * 1024)).toFixed(2)} MB</small></div><button type="button" class="group-chat-action" onclick="downloadGroupChatFileForMessage('${message.id}')">ดาวน์โหลด</button></div>`
           : gifUrl
             ? `<img class="group-chat-gif" src="${escapeHTML(gifUrl)}" alt="GIF ที่ส่งในแชต" loading="lazy">`
             : escapeHTML(message.body).replace(/\\n/g, '<br>');
