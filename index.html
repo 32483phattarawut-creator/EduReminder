@@ -988,6 +988,7 @@ button {
 .group-chat-reply-cancel{border:0;background:transparent;color:var(--muted);font-size:21px;line-height:1}
 .group-chat-reply-quote{display:flex;flex-direction:column;gap:2px;padding:6px 9px;margin:4px 0 7px;border-left:3px solid var(--green);border-radius:6px;background:var(--green-light);font-size:11px}
 .group-chat-reply-quote span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}
+.group-chat-reactions{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}.group-chat-reaction{border:1px solid var(--border);background:var(--white);border-radius:999px;padding:3px 9px;font-size:12px;cursor:pointer}.group-chat-reaction.active{border-color:var(--green);background:var(--green-light)}
 .group-chat-recalled{font-size:12px;color:var(--muted);font-style:italic;padding:4px 0}
 .group-chat-message-actions{display:flex;gap:12px;margin-top:7px}
 .group-chat-action{border:0;background:transparent;padding:0;color:var(--green-dark);font-size:10px}
@@ -3371,6 +3372,7 @@ function subscribeToActiveStudyGroup(groupId) {
   activeStudyGroupChannel = supabaseClient
     .channel('study-group-' + groupId)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'study_group_messages', filter: 'group_id=eq.' + groupId }, () => loadActiveGroupContent())
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'study_group_message_reactions', filter: 'group_id=eq.' + groupId }, () => loadActiveGroupContent())
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'study_group_message_reads', filter: 'group_id=eq.' + groupId }, () => loadActiveGroupContent())
     .on('postgres_changes', { event: '*', schema: 'public', table: 'study_group_tasks', filter: 'group_id=eq.' + groupId }, () => loadActiveGroupContent())
     .on('postgres_changes', { event: '*', schema: 'public', table: 'study_group_announcements', filter: 'group_id=eq.' + groupId }, () => loadActiveGroupContent())
@@ -3538,7 +3540,7 @@ async function loadActiveGroupContent() {
       supabaseClient.from('study_group_members').select('user_id,display_name,avatar_url,role,joined_at').eq('group_id', groupId).order('joined_at'),
       supabaseClient.from('study_group_tasks').select('id,title,subject,task_type,description,due_at,status,priority,created_by,assigned_to').eq('group_id', groupId).order('due_at', { ascending: true, nullsFirst: false }),
       supabaseClient.from('study_group_announcements').select('id,title,body,author_id,created_at').eq('group_id', groupId).order('created_at', { ascending: false }).limit(30),
-      supabaseClient.from('study_group_messages').select('id,sender_id,sender_name,body,created_at,reply_to_message_id,deleted_at,deleted_by').eq('group_id', groupId).order('created_at', { ascending: true }).limit(500)
+      supabaseClient.from('study_group_messages').select('id,sender_id,sender_name,body,created_at,edited_at,reply_to_message_id,deleted_at,deleted_by').eq('group_id', groupId).order('created_at', { ascending: true }).limit(500)
     ]);
     for (const result of [membersResult,tasksResult,announcementsResult,messagesResult]) if (result.error) throw result.error;
 
@@ -3584,9 +3586,24 @@ async function loadActiveGroupContent() {
     `).join('') || '<div class="empty">ยังไม่มีประกาศ</div>';
 
     const chat = document.getElementById('groupChatMessages');
-    const chatMessages = messagesResult.data || [];
-    activeGroupChatMessages = chatMessages;
+    let chatMessages = messagesResult.data || [];
     const messageIds = chatMessages.map(message => message.id);
+    const [reactionResult, hiddenResult] = await Promise.all([
+      messageIds.length
+        ? supabaseClient.from('study_group_message_reactions').select('message_id,user_id,emoji').eq('group_id', groupId).in('message_id', messageIds)
+        : Promise.resolve({ data: [], error: null }),
+      supabaseClient.from('study_group_hidden_messages').select('message_id').eq('group_id', groupId).eq('user_id', currentUser.id)
+    ]);
+    if (reactionResult.error) throw reactionResult.error;
+    if (hiddenResult.error) throw hiddenResult.error;
+    const hiddenIds = new Set((hiddenResult.data || []).map(row => row.message_id));
+    chatMessages = chatMessages.filter(message => !hiddenIds.has(message.id));
+    activeGroupChatMessages = chatMessages;
+    const reactionsByMessage = new Map();
+    (reactionResult.data || []).forEach(row => {
+      if (!reactionsByMessage.has(row.message_id)) reactionsByMessage.set(row.message_id, []);
+      reactionsByMessage.get(row.message_id).push(row);
+    });
     const incomingIds = chatMessages.filter(message => message.sender_id !== currentUser.id).map(message => message.id);
     const chatPreviousScrollTop = chat.scrollTop;
     const chatWasNearBottom = chat.scrollHeight - chat.scrollTop - chat.clientHeight < 120;
@@ -3648,12 +3665,27 @@ async function loadActiveGroupContent() {
       const readStatus = message.sender_id === currentUser.id
         ? `<small class="group-chat-read-status">อ่านแล้ว ${readCounts.get(message.id) || 0} คน</small>`
         : '';
-      const canRecall = message.sender_id === currentUser.id;
-      const actions = message.deleted_at ? '' : `<div class="group-chat-message-actions"><button type="button" class="group-chat-action" onclick="startGroupReply('${message.id}')">ตอบกลับ</button>${canRecall ? `<button type="button" class="group-chat-action danger" onclick="recallGroupChatMessage('${message.id}')">ยกเลิกข้อความ</button>` : ''}</div>`;
-      return `<div class="group-chat-message ${message.sender_id === currentUser.id ? 'mine' : ''}" data-message-id="${message.id}">
-        <small>${escapeHTML(message.sender_name)} · ${new Date(message.created_at).toLocaleString('th-TH')}</small>
+      const mine = message.sender_id === currentUser.id;
+      const isPlainText = !message.deleted_at && !fileData && !gifUrl;
+      const actions = message.deleted_at ? '' : `<div class="group-chat-message-actions">
+        <button type="button" class="group-chat-action" onclick="startGroupReply('${message.id}')">ตอบกลับ</button>
+        ${mine && isPlainText ? `<button type="button" class="group-chat-action" onclick="editGroupChatMessage('${message.id}')">แก้ไข</button>` : ''}
+        ${mine ? `<button type="button" class="group-chat-action danger" onclick="recallGroupChatMessage('${message.id}')">ยกเลิกข้อความ</button>` : ''}
+        <button type="button" class="group-chat-action danger" onclick="hideGroupChatMessage('${message.id}')">ลบจากแชทฉัน</button>
+      </div>` ;
+      const messageReactions = reactionsByMessage.get(message.id) || [];
+      const reactionCounts = ['👍','❤️','😂','😮','😢','🙏'].map(emoji => {
+        const rows = messageReactions.filter(row => row.emoji === emoji);
+        if (!rows.length) return '';
+        const mineReaction = rows.some(row => row.user_id === currentUser.id);
+        return `<button type="button" class="group-chat-reaction ${mineReaction ? 'active' : ''}" onclick="toggleGroupChatReaction('${message.id}','${emoji}')">${emoji} ${rows.length}</button>`;
+      }).join('');
+      const quickReactions = message.deleted_at ? '' : `<div class="group-chat-reactions">${reactionCounts}<button type="button" class="group-chat-action" onclick="toggleGroupChatReaction('${message.id}','👍')" aria-label="เพิ่มความรู้สึก">＋</button></div>`;
+      return `<div class="group-chat-message ${mine ? 'mine' : ''}" data-message-id="${message.id}">
+        <small>${escapeHTML(message.sender_name)} · ${new Date(message.created_at).toLocaleString('th-TH')}${message.edited_at ? ' · แก้ไขแล้ว' : ''}</small>
         ${replyMarkup}
         ${content}
+        ${quickReactions}
         ${actions}
         ${readStatus}
       </div>`;
@@ -3826,6 +3858,44 @@ async function recallGroupChatMessage(messageId) {
     .maybeSingle();
   if (error) { showGroupsMessage('ยกเลิกข้อความไม่สำเร็จ: ' + error.message, true); return; }
   if (!data) { showGroupsMessage('ไม่พบข้อความ หรือคุณไม่มีสิทธิ์ยกเลิกข้อความนี้', true); return; }
+  await loadActiveGroupContent();
+}
+
+async function editGroupChatMessage(messageId) {
+  const message = activeGroupChatMessages.find(item => item.id === messageId);
+  if (!message || message.sender_id !== currentUser?.id || message.deleted_at || message.body.startsWith('FILE:') || message.body.startsWith('GIF:')) return;
+  const updatedBody = prompt('แก้ไขข้อความ', message.body);
+  if (updatedBody === null) return;
+  const body = updatedBody.trim();
+  if (!body) { showGroupsMessage('ข้อความต้องไม่ว่าง หากต้องการนำออกให้ใช้ลบข้อความ', true); return; }
+  if (body.length > 2000) { showGroupsMessage('ข้อความยาวเกิน 2,000 ตัวอักษร', true); return; }
+  const { data, error } = await supabaseClient.from('study_group_messages')
+    .update({ body, edited_at: new Date().toISOString() })
+    .eq('id', messageId).eq('group_id', activeStudyGroupId)
+    .eq('sender_id', currentUser.id).is('deleted_at', null).select('id').maybeSingle();
+  if (error || !data) { showGroupsMessage('แก้ไขข้อความไม่สำเร็จ' + (error ? ': ' + error.message : ''), true); return; }
+  await loadActiveGroupContent();
+}
+
+async function hideGroupChatMessage(messageId) {
+  if (!activeStudyGroupId || !currentUser) return;
+  if (!confirm('ลบข้อความนี้ออกจากหน้าจอแชทของคุณใช่ไหม? สมาชิกคนอื่นยังเห็นข้อความได้')) return;
+  const { error } = await supabaseClient.from('study_group_hidden_messages')
+    .insert({ group_id: activeStudyGroupId, message_id: messageId, user_id: currentUser.id });
+  if (error && error.code !== '23505') { showGroupsMessage('ลบข้อความไม่สำเร็จ: ' + error.message, true); return; }
+  await loadActiveGroupContent();
+}
+
+async function toggleGroupChatReaction(messageId, emoji) {
+  if (!activeStudyGroupId || !currentUser) return;
+  const existing = await supabaseClient.from('study_group_message_reactions')
+    .select('id').eq('group_id', activeStudyGroupId).eq('message_id', messageId)
+    .eq('user_id', currentUser.id).eq('emoji', emoji).maybeSingle();
+  if (existing.error) { showGroupsMessage('โหลดความรู้สึกไม่สำเร็จ: ' + existing.error.message, true); return; }
+  const result = existing.data
+    ? await supabaseClient.from('study_group_message_reactions').delete().eq('id', existing.data.id)
+    : await supabaseClient.from('study_group_message_reactions').insert({ group_id: activeStudyGroupId, message_id: messageId, user_id: currentUser.id, emoji });
+  if (result.error) { showGroupsMessage('ส่งความรู้สึกไม่สำเร็จ: ' + result.error.message, true); return; }
   await loadActiveGroupContent();
 }
 
