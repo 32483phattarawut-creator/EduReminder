@@ -3499,7 +3499,7 @@ async function loadActiveGroupContent() {
   const groupId = activeStudyGroupId;
   try {
     const [membersResult, tasksResult, announcementsResult, messagesResult] = await Promise.all([
-      supabaseClient.from('study_group_members').select('user_id,display_name,role').eq('group_id', groupId).order('joined_at'),
+      supabaseClient.from('study_group_members').select('user_id,display_name,avatar_url,role,joined_at').eq('group_id', groupId).order('joined_at'),
       supabaseClient.from('study_group_tasks').select('id,title,subject,task_type,description,due_at,status,priority,created_by,assigned_to').eq('group_id', groupId).order('due_at', { ascending: true, nullsFirst: false }),
       supabaseClient.from('study_group_announcements').select('id,title,body,author_id,created_at').eq('group_id', groupId).order('created_at', { ascending: false }).limit(30),
       supabaseClient.from('study_group_messages').select('id,sender_id,sender_name,body,created_at,reply_to_message_id,deleted_at,deleted_by').eq('group_id', groupId).order('created_at', { ascending: true }).limit(500)
@@ -3513,8 +3513,11 @@ async function loadActiveGroupContent() {
         && !(activeGroupRole === 'admin' && member.role === 'admin');
       const name = member.display_name || 'สมาชิก';
       const initial = escapeHTML(name.trim().charAt(0).toUpperCase() || 'M');
+      const avatarUrl = typeof member.avatar_url === 'string' && /^https?:\\/\\//i.test(member.avatar_url)
+        ? escapeHTML(member.avatar_url)
+        : '';
       return `<div class="group-member-row">
-        <div class="group-member-avatar">${initial}</div>
+        <div class="group-member-avatar">${avatarUrl ? `<img src="${avatarUrl}" alt="รูปโปรไฟล์ของ ${escapeHTML(name)}" loading="lazy">` : initial}</div>
         <div class="group-member-info"><strong>${escapeHTML(name)}</strong><div class="muted">${member.role === 'owner' ? 'เจ้าของกลุ่ม' : member.role === 'admin' ? 'ผู้ดูแลกลุ่ม' : 'สมาชิก'} · เข้าร่วม ${member.joined_at ? new Date(member.joined_at).toLocaleDateString('th-TH') : '—'}</div></div>
         <div class="group-member-actions">${member.role === 'owner' ? '<span class="badge">เจ้าของ</span>' : member.role === 'admin' ? '<span class="badge">ผู้ดูแล</span>' : '<span class="badge">สมาชิก</span>'}
         ${canRemove ? `<button type="button" class="btn btn-danger" onclick="removeStudyGroupMember('${member.user_id}')">นำออก</button>` : ''}</div>
