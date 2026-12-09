@@ -3615,10 +3615,17 @@ async function loadActiveGroupContent() {
     const imageUrlsByMessage = new Map();
     await Promise.all(chatMessages.map(async message => {
       const file = getGroupMessageFileData(message.body);
-      if (!file || !/^image\\/(jpeg|png|webp|gif|avif)$/i.test(file.type || '')) return;
+      if (!file) return;
+      const imageByMime = /^image\\//i.test(file.type || '');
+      const imageByName = /\\.(png|jpe?g|gif|webp|avif|heic|heif|bmp)$/i.test(file.name || '');
+      if (!imageByMime && !imageByName) return;
       if (!file.path.startsWith(groupId + '/')) return;
       const { data, error } = await supabaseClient.storage.from('group-chat-files').createSignedUrl(file.path, 3600);
-      if (!error && data?.signedUrl) imageUrlsByMessage.set(message.id, data.signedUrl);
+      if (error) {
+        console.error('Could not create inline chat image URL:', file.name, error);
+        return;
+      }
+      if (data?.signedUrl) imageUrlsByMessage.set(message.id, data.signedUrl);
     }));
     const reactionsByMessage = new Map();
     (reactionResult.data || []).forEach(row => {
