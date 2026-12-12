@@ -3720,6 +3720,7 @@ async function loadActiveGroupContent() {
         ${mine ? `<button type="button" class="group-chat-action danger" onclick="recallGroupChatMessage('${message.id}');closeGroupMessageMenus()">ยกเลิกข้อความ</button>` : ''}
         <button type="button" class="group-chat-action danger" onclick="hideGroupChatMessage('${message.id}');closeGroupMessageMenus()">ลบข้อความจากแชทของคุณ</button>
         ${emojiPicker}
+        <button type="button" class="group-chat-action" onclick="addCustomGroupChatReaction('${message.id}');closeGroupMessageMenus()">＋ เลือกอีโมจิอื่น</button>
       </div>`;
       return `<div class="group-chat-message ${mine ? 'mine' : ''}" data-message-id="${message.id}" onpointerdown="startGroupMessagePress(event,this)" onpointerup="endGroupMessagePress()" onpointerleave="endGroupMessagePress()" onpointercancel="endGroupMessagePress()" oncontextmenu="openGroupMessageMenu(event,this)">
         <small>${escapeHTML(message.sender_name)} · ${new Date(message.created_at).toLocaleString('th-TH')}${message.edited_at ? ' · แก้ไขแล้ว' : ''}</small>
@@ -3972,6 +3973,14 @@ async function hideGroupChatMessage(messageId) {
     .insert({ group_id: activeStudyGroupId, message_id: messageId, user_id: currentUser.id });
   if (error && error.code !== '23505') { showGroupsMessage('ลบข้อความไม่สำเร็จ: ' + error.message, true); return; }
   await loadActiveGroupContent();
+}
+
+async function addCustomGroupChatReaction(messageId) {
+  const emoji = prompt('พิมพ์หรือวางอีโมจิที่ต้องการใช้');
+  if (emoji === null) return;
+  const value = Array.from(emoji.trim()).slice(0, 8).join('');
+  if (!value) return;
+  await toggleGroupChatReaction(messageId, value);
 }
 
 async function toggleGroupChatReaction(messageId, emoji) {
