@@ -1698,7 +1698,7 @@ button {
         <button type="button" class="group-tab" data-group-tab="announcements" aria-selected="false" onclick="showGroupTab('announcements')">ประกาศ</button>
         <button type="button" class="group-tab" data-group-tab="members" aria-selected="false" onclick="showGroupTab('members')">สมาชิก</button>
       </nav>
-      <section class="group-tab-panel" id="groupTabChat"><div class="panel group-chat-panel"><div class="panel-header"><div><h3 class="panel-title">แชทกลุ่ม</h3><div class="muted">พื้นที่สนทนาของสมาชิกในกลุ่ม</div></div><button class="btn btn-outline" type="button" onclick="loadActiveGroupContent()">รีเฟรชแชต</button></div><div id="groupChatTyping" class="group-chat-typing" aria-live="polite" hidden></div><div id="groupChatMessages" class="group-chat-messages" aria-live="polite" aria-label="ข้อความในแชทกลุ่ม"></div><form id="groupChatForm" class="group-inline-form group-chat-composer"><div class="group-chat-reply-preview" id="groupChatReplyPreview" hidden><div><strong id="groupChatReplyName">ตอบกลับ</strong><span id="groupChatReplyText"></span></div><button type="button" class="group-chat-reply-cancel" onclick="cancelGroupReply()" aria-label="ยกเลิกการตอบกลับ">×</button></div><input class="field" id="groupChatInput" maxlength="2000" autocomplete="off" placeholder="พิมพ์ข้อความถึงสมาชิก..."><input id="groupChatFileInput" type="file" hidden><button class="group-chat-attach-button" type="button" onclick="document.getElementById('groupChatFileInput').click()" aria-label="แนบไฟล์" title="แนบไฟล์"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 12.5 14 6a4 4 0 0 1 5.7 5.7l-8.5 8.5a6 6 0 0 1-8.5-8.5l9-9"/><path d="m8.5 15.5 8-8"/></svg></button><button class="btn btn-outline group-gif-button" type="button" onclick="openGifPicker()">GIF</button><button class="btn btn-primary" type="submit">ส่ง</button></form></div></section>
+      <section class="group-tab-panel" id="groupTabChat"><div class="panel group-chat-panel"><div class="panel-header"><div><h3 class="panel-title">แชทกลุ่ม</h3><div class="muted">พื้นที่สนทนาของสมาชิกในกลุ่ม</div></div><button class="btn btn-outline" type="button" onclick="loadActiveGroupContent()">รีเฟรชแชต</button></div><div id="groupChatTyping" class="group-chat-typing" aria-live="polite" hidden></div><div id="groupChatMessages" class="group-chat-messages" aria-live="polite" aria-label="ข้อความในแชทกลุ่ม"></div><form id="groupChatForm" class="group-inline-form group-chat-composer"><div class="group-chat-reply-preview" id="groupChatReplyPreview" hidden><div><strong id="groupChatReplyName">ตอบกลับ</strong><span id="groupChatReplyText"></span></div><button type="button" class="group-chat-reply-cancel" onclick="cancelGroupReply()" aria-label="ยกเลิกการตอบกลับ">×</button></div><input class="field" id="groupChatInput" maxlength="2000" autocomplete="off" placeholder="พิมพ์ข้อความถึงสมาชิก..."><input id="groupChatFileInput" type="file" hidden><button class="group-chat-attach-button" type="button" onclick="document.getElementById('groupChatFileInput').click()" aria-label="แนบไฟล์" title="แนบไฟล์"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9.5z"/><path d="M13 3v7h7"/><path d="M12 13v6M9 16h6"/></svg></button><button class="btn btn-outline group-gif-button" type="button" onclick="openGifPicker()">GIF</button><button class="btn btn-primary" type="submit">ส่ง</button></form></div></section>
       <section class="group-tab-panel" id="groupTabTasks" hidden>
         <div class="panel">
           <div class="panel-header"><div><h3 class="panel-title">งานของกลุ่ม</h3><div class="muted">เพิ่มรายละเอียด กำหนดส่ง และมอบหมายงานให้สมาชิกได้</div></div></div>
@@ -3586,10 +3586,12 @@ async function loadActiveGroupContent() {
       supabaseClient.from('study_group_members').select('user_id,display_name,avatar_url,role,joined_at').eq('group_id', groupId).order('joined_at'),
       supabaseClient.from('study_group_tasks').select('id,title,subject,task_type,description,due_at,status,priority,created_by,assigned_to').eq('group_id', groupId).order('due_at', { ascending: true, nullsFirst: false }),
       supabaseClient.from('study_group_announcements').select('id,title,body,author_id,created_at').eq('group_id', groupId).order('created_at', { ascending: false }).limit(30),
-      supabaseClient.from('study_group_messages').select('id,sender_id,sender_name,body,created_at,edited_at,reply_to_message_id,deleted_at,deleted_by').eq('group_id', groupId).order('created_at', { ascending: true }).limit(500)
+      supabaseClient.from('study_group_messages').select('*').eq('group_id', groupId).order('created_at', { ascending: true }).limit(500)
     ]);
-    for (const result of [membersResult,tasksResult,announcementsResult]) if (result.error) throw result.error;
-    if (messagesResult.error) throw new Error('โหลดข้อความแชตไม่สำเร็จ: ' + messagesResult.error.message);
+    for (const [label, result] of [['สมาชิก',membersResult],['งาน',tasksResult],['ประกาศ',announcementsResult]]) {
+      if (result.error) console.error('โหลดข้อมูล'+label+'ไม่สำเร็จ:', result.error);
+    }
+    if (messagesResult.error) console.error('โหลดข้อความแชตไม่สำเร็จ:', messagesResult.error);
 
     const activeGroupRole = studyGroups.find(group => group.id === groupId)?.role;
     document.getElementById('groupMemberCount').textContent = (membersResult.data || []).length + ' คน';
@@ -3633,7 +3635,7 @@ async function loadActiveGroupContent() {
     `).join('') || '<div class="empty">ยังไม่มีประกาศ</div>';
 
     const chat = document.getElementById('groupChatMessages');
-    let chatMessages = messagesResult.data || [];
+    let chatMessages = messagesResult.error ? [] : (messagesResult.data || []);
     const messageIds = chatMessages.map(message => message.id);
     const [reactionResult, hiddenResult] = await Promise.all([
       messageIds.length
@@ -3753,7 +3755,9 @@ async function loadActiveGroupContent() {
         ${actions}
         ${readStatus}
       </div>`;
-    }).join('') || '<div class="empty">ยังไม่มีข้อความ เริ่มทักทายเพื่อนในกลุ่มได้เลย</div>';
+    }).join('') || (messagesResult.error
+      ? `<div class="empty">โหลดข้อความไม่สำเร็จ: ${escapeHTML(messagesResult.error.message || 'เกิดข้อผิดพลาดในการเชื่อมต่อ')}</div>`
+      : '<div class="empty">ยังไม่มีข้อความ เริ่มทักทายเพื่อนในกลุ่มได้เลย</div>');
     if (groupMessageReadObserver) {
       chat.querySelectorAll('.group-chat-message:not(.mine)').forEach(messageEl => {
         if (!myReadMessageIds.has(messageEl.dataset.messageId)) groupMessageReadObserver.observe(messageEl);
