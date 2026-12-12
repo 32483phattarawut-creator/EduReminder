@@ -3959,10 +3959,13 @@ function showGroupMessageMenu(messageEl) {
   const menuRect = menu.getBoundingClientRect();
   const gap = 8;
   const margin = 10;
-  let top = messageRect.top - menuRect.height - gap;
-  if (top < margin) top = messageRect.bottom + gap;
+  // Prefer the left side of the message; flip to the right only when there is not enough room.
+  let left = messageRect.left - menuRect.width - gap;
+  if (left < margin) left = messageRect.right + gap;
+  left = Math.max(margin, Math.min(left, window.innerWidth - menuRect.width - margin));
+  // Vertically center the menu alongside the message, keeping it within the viewport.
+  let top = messageRect.top + (messageRect.height - menuRect.height) / 2;
   top = Math.max(margin, Math.min(top, window.innerHeight - menuRect.height - margin));
-  const left = Math.max(margin, Math.min(messageRect.left, window.innerWidth - menuRect.width - margin));
   menu.style.top = top + 'px';
   menu.style.left = left + 'px';
 }
