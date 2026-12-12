@@ -1714,7 +1714,7 @@ button {
         <button type="button" class="group-tab" data-group-tab="announcements" aria-selected="false" onclick="showGroupTab('announcements')">ประกาศ</button>
         <button type="button" class="group-tab" data-group-tab="members" aria-selected="false" onclick="showGroupTab('members')">สมาชิก</button>
       </nav>
-      <section class="group-tab-panel" id="groupTabChat"><div class="panel group-chat-panel"><div class="panel-header"><div><h3 class="panel-title">แชทกลุ่ม</h3><div class="muted">พื้นที่สนทนาของสมาชิกในกลุ่ม</div></div><button class="btn btn-outline" type="button" onclick="loadActiveGroupContent()">รีเฟรชแชต</button></div><div id="groupChatTyping" class="group-chat-typing" aria-live="polite" hidden></div><div id="groupChatMessages" class="group-chat-messages" aria-live="polite" aria-label="ข้อความในแชทกลุ่ม"></div><form id="groupChatForm" class="group-inline-form group-chat-composer"><div class="group-chat-reply-preview" id="groupChatReplyPreview" hidden><div><strong id="groupChatReplyName">ตอบกลับ</strong><span id="groupChatReplyText"></span></div><button type="button" class="group-chat-reply-cancel" onclick="cancelGroupReply()" aria-label="ยกเลิกการตอบกลับ">×</button></div><input class="field" id="groupChatInput" maxlength="2000" autocomplete="off" placeholder="พิมพ์ข้อความถึงสมาชิก..."><input id="groupChatFileInput" type="file" hidden><button class="btn btn-outline group-chat-attach-button" type="button" onclick="document.getElementById('groupChatFileInput').click()" aria-label="แนบไฟล์" title="แนบไฟล์"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m20.5 11.5-8.8 8.8a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg></button><button class="btn btn-outline group-gif-button" type="button" onclick="openGifPicker()">GIF</button><button class="btn btn-primary" type="submit">ส่ง</button></form></div></section>
+      <section class="group-tab-panel" id="groupTabChat"><div class="panel group-chat-panel"><div class="panel-header"><div><h3 class="panel-title">แชทกลุ่ม</h3><div class="muted">พื้นที่สนทนาของสมาชิกในกลุ่ม</div></div><button class="btn btn-outline" type="button" onclick="loadActiveGroupContent()">รีเฟรชแชต</button></div><div id="groupChatTyping" class="group-chat-typing" aria-live="polite" hidden></div><div id="groupChatMessages" class="group-chat-messages" aria-live="polite" aria-label="ข้อความในแชทกลุ่ม"></div><form id="groupChatForm" class="group-inline-form group-chat-composer"><div class="group-chat-reply-preview" id="groupChatReplyPreview" hidden><div><strong id="groupChatReplyName">ตอบกลับ</strong><span id="groupChatReplyText"></span></div><button type="button" class="group-chat-reply-cancel" onclick="cancelGroupReply()" aria-label="ยกเลิกการตอบกลับ">×</button></div><input class="field" id="groupChatInput" maxlength="2000" autocomplete="off" placeholder="พิมพ์ข้อความถึงสมาชิก..."><input id="groupChatFileInput" type="file" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.zip" hidden><button class="btn btn-outline group-chat-attach-button" type="button" onclick="document.getElementById('groupChatFileInput').click()" aria-label="แนบไฟล์" title="แนบไฟล์"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m20.5 11.5-8.8 8.8a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg></button><button class="btn btn-outline group-gif-button" type="button" onclick="openGifPicker()">GIF</button><button class="btn btn-primary" type="submit">ส่ง</button></form></div></section>
       <section class="group-tab-panel" id="groupTabTasks" hidden>
         <div class="panel">
           <div class="panel-header"><div><h3 class="panel-title">งานของกลุ่ม</h3><div class="muted">เพิ่มรายละเอียด กำหนดส่ง และมอบหมายงานให้สมาชิกได้</div></div></div>
@@ -3676,9 +3676,7 @@ async function loadActiveGroupContent() {
     await Promise.all(chatMessages.map(async message => {
       const file = getGroupMessageFileData(message.body);
       if (!file) return;
-      const imageByMime = /^image\//i.test(file.type || '');
-      const imageByName = /\.(png|jpe?g|gif|webp|avif|heic|heif|bmp)$/i.test(file.name || '');
-      if (!imageByMime && !imageByName) return;
+      if (!isGroupChatImageFile(file)) return;
       if (!file.path.startsWith(groupId + '/')) return;
       const { data, error } = await supabaseClient.storage.from('group-chat-files').createSignedUrl(file.path, 3600);
       if (error) {
@@ -3740,13 +3738,12 @@ async function loadActiveGroupContent() {
       const replyTarget = message.reply_to_message_id
         ? chatMessages.find(item => item.id === message.reply_to_message_id)
         : null;
-      const replyFileData = replyTarget ? getGroupMessageFileData(replyTarget.body) : null;
       const replyMarkup = replyTarget
-        ? `<div class="group-chat-reply-quote"><strong>ตอบกลับ ${escapeHTML(replyTarget.sender_name)}</strong><span>${escapeHTML(replyTarget.deleted_at ? 'ข้อความถูกยกเลิกแล้ว' : replyFileData ? 'ไฟล์: ' + replyFileData.name : getGroupMessageGifUrl(replyTarget.body) ? 'GIF' : (replyTarget.body || '').slice(0, 120))}</span></div>`
+        ? `<div class="group-chat-reply-quote"><strong>ตอบกลับ ${escapeHTML(replyTarget.sender_name)}</strong><span>${escapeHTML(getGroupMessagePreviewText(replyTarget))}</span></div>`
         : '';
       const content = message.deleted_at
         ? '<div class="group-chat-recalled">ข้อความนี้ถูกยกเลิกแล้ว</div>'
-        : fileData && imageUrlsByMessage.has(message.id)
+        : fileData && isGroupChatImageFile(fileData) && imageUrlsByMessage.has(message.id)
           ? `<figure class="group-chat-image-wrap"><img class="group-chat-image" src="${escapeHTML(imageUrlsByMessage.get(message.id))}" alt="${escapeHTML(fileData.name)}" loading="lazy" onclick="window.open(this.src,'_blank','noopener')"><figcaption>${escapeHTML(fileData.name)}</figcaption></figure>`
           : fileData
             ? `<div class="group-chat-file"><span class="group-chat-file-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M13 2v7h7M8 14h8M8 18h6"/></svg></span><div class="group-chat-file-info"><strong>${escapeHTML(fileData.name)}</strong><small>${(Number(fileData.size || 0) / (1024 * 1024)).toFixed(2)} MB</small></div><button type="button" class="group-chat-action" onclick="downloadGroupChatFileForMessage('${message.id}')">ดาวน์โหลด</button></div>`
@@ -4069,10 +4066,7 @@ function startGroupReply(messageId) {
   replyingToGroupMessage = original;
   const preview = document.getElementById('groupChatReplyPreview');
   document.getElementById('groupChatReplyName').textContent = 'ตอบกลับ ' + (original.sender_name || 'สมาชิก');
-  const replyFileData = getGroupMessageFileData(original.body);
-  document.getElementById('groupChatReplyText').textContent = replyFileData
-    ? 'ไฟล์: ' + replyFileData.name
-    : getGroupMessageGifUrl(original.body) ? 'GIF' : (original.body || '').slice(0, 120);
+  document.getElementById('groupChatReplyText').textContent = getGroupMessagePreviewText(original);
   preview.hidden = false;
   document.getElementById('groupChatInput').focus();
 }
@@ -4177,11 +4171,25 @@ async function toggleGroupChatReaction(messageId, emoji) {
 }
 
 function getGroupMessageFileData(body) {
-  if (typeof body !== 'string' || !body.startsWith('FILE:')) return null;
+  if (typeof body !== 'string') return null;
+  const normalized = body.trim();
+  if (!normalized.startsWith('FILE:')) return null;
   try {
-    const file = JSON.parse(body.slice(5));
+    const file = JSON.parse(normalized.slice(5).trim());
     return file && typeof file.path === 'string' && typeof file.name === 'string' ? file : null;
   } catch (_) { return null; }
+}
+function isGroupChatImageFile(file) {
+  if (!file) return false;
+  return /^image\//i.test(file.type || '') || /\.(png|jpe?g|gif|webp|avif|heic|heif|bmp)$/i.test(file.name || '');
+}
+function getGroupMessagePreviewText(message) {
+  if (!message) return '';
+  if (message.deleted_at) return 'ข้อความถูกยกเลิกแล้ว';
+  const file = getGroupMessageFileData(message.body);
+  if (file) return (isGroupChatImageFile(file) ? 'รูปภาพ: ' : 'ไฟล์: ') + file.name;
+  if (getGroupMessageGifUrl(message.body)) return 'GIF';
+  return String(message.body || '').slice(0, 120);
 }
 async function downloadGroupChatFile(path, fileName) {
   if (!activeStudyGroupId || !path.startsWith(activeStudyGroupId + '/')) return;
