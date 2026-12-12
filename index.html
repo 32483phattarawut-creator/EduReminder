@@ -1012,7 +1012,7 @@ button {
 .group-chat-action:hover{background:var(--green-light)}
 .group-chat-action.danger{color:var(--red)}
 .group-chat-message{position:relative;touch-action:pan-y}
-.group-chat-context-menu{position:absolute;z-index:30;top:100%;left:8px;min-width:210px;max-width:min(92vw,320px);padding:8px;background:var(--white);border:1px solid var(--border);border-radius:14px;box-shadow:0 12px 34px rgba(0,0,0,.16);display:flex;flex-direction:column;gap:2px}
+.group-chat-context-menu{position:fixed;z-index:100000;top:0;left:0;min-width:210px;max-width:min(92vw,320px);max-height:min(70vh,520px);overflow-y:auto;padding:8px;background:var(--white);border:1px solid var(--border);border-radius:14px;box-shadow:0 12px 34px rgba(0,0,0,.22);display:flex;flex-direction:column;gap:2px}
 .group-chat-context-menu[hidden]{display:none!important}
 .group-chat-context-menu .group-chat-action{width:100%}
 .group-chat-context-menu .group-chat-action.danger{color:var(--red)}
@@ -3924,13 +3924,37 @@ function getGroupMessageGifUrl(body) {
 let groupMessagePressTimer = null;
 let groupMessagePressTarget = null;
 function closeGroupMessageMenus() {
-  document.querySelectorAll('.group-chat-context-menu').forEach(menu => { menu.hidden = true; });
+  document.querySelectorAll('.group-chat-context-menu').forEach(menu => {
+    menu.hidden = true;
+    if (menu._originParent) {
+      menu._originParent.insertBefore(menu, menu._originNextSibling && menu._originNextSibling.parentNode === menu._originParent ? menu._originNextSibling : null);
+      menu._originParent = null;
+      menu._originNextSibling = null;
+      menu.style.left = '';
+      menu.style.top = '';
+      menu.style.maxHeight = '';
+    }
+  });
 }
 function showGroupMessageMenu(messageEl) {
   if (!messageEl || !messageEl.querySelector('.group-chat-context-menu')) return;
   closeGroupMessageMenus();
   const menu = messageEl.querySelector('.group-chat-context-menu');
+  menu._originParent = menu.parentNode;
+  menu._originNextSibling = menu.nextSibling;
+  document.body.appendChild(menu);
   menu.hidden = false;
+  menu.style.maxHeight = 'min(70vh, 520px)';
+  const messageRect = messageEl.getBoundingClientRect();
+  const menuRect = menu.getBoundingClientRect();
+  const gap = 8;
+  const margin = 10;
+  let top = messageRect.top - menuRect.height - gap;
+  if (top < margin) top = messageRect.bottom + gap;
+  top = Math.max(margin, Math.min(top, window.innerHeight - menuRect.height - margin));
+  const left = Math.max(margin, Math.min(messageRect.left, window.innerWidth - menuRect.width - margin));
+  menu.style.top = top + 'px';
+  menu.style.left = left + 'px';
 }
 function startGroupMessagePress(event, messageEl) {
   if (event.target.closest('.group-chat-context-menu,button,a,input')) return;
@@ -3952,7 +3976,7 @@ function openGroupMessageMenu(event, messageEl) {
   showGroupMessageMenu(messageEl);
 }
 document.addEventListener('pointerdown', event => {
-  if (!event.target.closest('.group-chat-message')) closeGroupMessageMenus();
+  if (!event.target.closest('.group-chat-message, .group-chat-context-menu')) closeGroupMessageMenus();
 });
 document.addEventListener('keydown', event => {
   if (event.key === 'Escape') closeGroupMessageMenus();
