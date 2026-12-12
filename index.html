@@ -3759,7 +3759,7 @@ async function loadActiveGroupContent() {
         <div class="group-chat-emoji-picker" aria-label="รีแอคชันด่วน">${['👍','❤️','😂','😮','😢','🙏'].map(emoji => `<button type="button" onclick="toggleGroupChatReaction('${message.id}','${emoji}');closeGroupMessageMenus()" aria-label="รีแอคชัน ${emoji}">${emoji}</button>`).join('')}</div>
         <button type="button" class="group-chat-action" onclick="addCustomGroupChatReaction('${message.id}');closeGroupMessageMenus()">＋ เลือกอีโมจิอื่น</button>
       </div>`;
-      return `<div class="group-chat-message ${mine ? 'mine' : ''}" data-message-id="${message.id}" data-message-text="${escapeHTML(String(message.body || ''))}" data-message-sender="${escapeHTML(String(message.sender_name || ''))}" onpointerdown="startGroupMessagePress(event,this)" onpointerup="endGroupMessagePress()" onpointerleave="endGroupMessagePress()" onpointercancel="endGroupMessagePress()" oncontextmenu="openGroupMessageMenu(event,this)">
+      return `<div class="group-chat-message ${mine ? 'mine' : ''}${getPinnedGroupMessageIds().includes(message.id) ? ' is-pinned' : ''}" data-message-id="${message.id}" data-message-text="${escapeHTML(String(message.body || ''))}" data-message-sender="${escapeHTML(String(message.sender_name || ''))}" onpointerdown="startGroupMessagePress(event,this)" onpointerup="endGroupMessagePress()" onpointerleave="endGroupMessagePress()" onpointercancel="endGroupMessagePress()" oncontextmenu="openGroupMessageMenu(event,this)">
         <small>${escapeHTML(message.sender_name)} · ${new Date(message.created_at).toLocaleString('th-TH')}${message.edited_at ? ' · แก้ไขแล้ว' : ''}</small>
         ${replyMarkup}
         ${content}
@@ -3948,6 +3948,8 @@ function showGroupMessageMenu(messageEl) {
   if (!messageEl || !messageEl.querySelector('.group-chat-context-menu')) return;
   closeGroupMessageMenus();
   const menu = messageEl.querySelector('.group-chat-context-menu');
+  const pinLabel = menu.querySelector('[data-pin-label]');
+  if (pinLabel) pinLabel.textContent = getPinnedGroupMessageIds().includes(messageEl.dataset.messageId) ? 'ยกเลิกปักหมุด' : 'ปักหมุด';
   menu._originParent = menu.parentNode;
   menu._originNextSibling = menu.nextSibling;
   document.body.appendChild(menu);
