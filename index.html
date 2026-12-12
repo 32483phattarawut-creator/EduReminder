@@ -94,7 +94,21 @@ button {
   min-height: 100vh;
 }
 
-/* SIDEBAR */
+.sidebar-collapse-toggle{width:34px;height:34px;display:grid;place-items:center;margin:0 0 12px auto;border:1px solid var(--border);border-radius:9px;background:var(--bg);color:var(--green-dark);flex:0 0 auto}
+.sidebar-collapse-toggle svg{width:18px;height:18px}
+.sidebar{transition:width .2s ease,padding .2s ease}
+.main{transition:margin-left .2s ease,width .2s ease}
+.layout.sidebar-collapsed .sidebar{width:78px;padding:18px 10px;align-items:center}
+.layout.sidebar-collapsed .main{margin-left:78px;width:calc(100% - 78px)}
+.layout.sidebar-collapsed .brand{padding:5px 0 22px;justify-content:center}
+.layout.sidebar-collapsed .brand>div,.layout.sidebar-collapsed .sidebar-user>div:not(.sidebar-avatar),.layout.sidebar-collapsed .menu-label,.layout.sidebar-collapsed .nav-text,.layout.sidebar-collapsed .sidebar-bottom{display:none!important}
+.layout.sidebar-collapsed .brand-logo{width:42px;height:42px}
+.layout.sidebar-collapsed .sidebar-user{justify-content:center;width:100%;padding:9px 0}
+.layout.sidebar-collapsed .nav-btn{justify-content:center;padding:12px 0;gap:0}
+.layout.sidebar-collapsed .nav-icon{width:21px;height:21px}
+.layout.sidebar-collapsed .sidebar-collapse-toggle{margin:0 0 12px}
+@media(max-width:700px){.layout.sidebar-collapsed .sidebar{width:62px;padding:14px 7px}.layout.sidebar-collapsed .main{margin-left:62px;width:calc(100% - 62px)}}
+ /* SIDEBAR */
 .sidebar {
   width: 245px;
   background: var(--white);
@@ -1004,6 +1018,8 @@ button {
 .group-chat-emoji-picker{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;padding:7px 2px 2px;border-top:1px solid var(--border);margin-top:5px}
 .group-chat-emoji-picker button{border:0;background:transparent;border-radius:8px;font-size:20px;padding:5px 1px;cursor:pointer}
 .group-chat-emoji-picker button:hover{background:var(--green-light)}
+.group-chat-attach-button{width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;border:1px solid var(--border);border-radius:11px;background:var(--white);color:var(--green-dark);padding:0}
+.group-chat-attach-button:hover{background:var(--green-light);border-color:var(--green)}
 .group-chat-composer{flex-wrap:wrap}
 .group-chat-composer>.field{flex:1;min-width:180px}
 .group-chat-reply-preview[hidden]{display:none!important}
@@ -1386,6 +1402,7 @@ button {
 
 <aside class="sidebar">
 
+  <button class="sidebar-collapse-toggle" type="button" onclick="toggleSidebarCollapse()" aria-label="ย่อหรือขยายแถบเมนู" title="ย่อหรือขยายแถบเมนู"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M14 9l-2 3 2 3"/></svg></button>
   <div class="brand">
     <img src="./logo.png" alt="EduReminder Logo" class="brand-logo">
     <div>
@@ -1681,7 +1698,7 @@ button {
         <button type="button" class="group-tab" data-group-tab="announcements" aria-selected="false" onclick="showGroupTab('announcements')">ประกาศ</button>
         <button type="button" class="group-tab" data-group-tab="members" aria-selected="false" onclick="showGroupTab('members')">สมาชิก</button>
       </nav>
-      <section class="group-tab-panel" id="groupTabChat"><div class="panel group-chat-panel"><div class="panel-header"><div><h3 class="panel-title">แชทกลุ่ม</h3><div class="muted">พื้นที่สนทนาของสมาชิกในกลุ่ม</div></div><button class="btn btn-outline" type="button" onclick="loadActiveGroupContent()">รีเฟรชแชต</button></div><div id="groupChatTyping" class="group-chat-typing" aria-live="polite" hidden></div><div id="groupChatMessages" class="group-chat-messages" aria-live="polite" aria-label="ข้อความในแชทกลุ่ม"></div><form id="groupChatForm" class="group-inline-form group-chat-composer"><div class="group-chat-reply-preview" id="groupChatReplyPreview" hidden><div><strong id="groupChatReplyName">ตอบกลับ</strong><span id="groupChatReplyText"></span></div><button type="button" class="group-chat-reply-cancel" onclick="cancelGroupReply()" aria-label="ยกเลิกการตอบกลับ">×</button></div><input class="field" id="groupChatInput" maxlength="2000" autocomplete="off" placeholder="พิมพ์ข้อความถึงสมาชิก..."><input id="groupChatFileInput" type="file" hidden><button class="btn btn-outline group-chat-attach-button" type="button" onclick="document.getElementById('groupChatFileInput').click()" aria-label="แนบไฟล์" title="แนบไฟล์"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m20.5 11.5-8.8 8.8a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg><span>แนบไฟล์</span></button><button class="btn btn-outline group-gif-button" type="button" onclick="openGifPicker()">GIF</button><button class="btn btn-primary" type="submit">ส่ง</button></form></div></section>
+      <section class="group-tab-panel" id="groupTabChat"><div class="panel group-chat-panel"><div class="panel-header"><div><h3 class="panel-title">แชทกลุ่ม</h3><div class="muted">พื้นที่สนทนาของสมาชิกในกลุ่ม</div></div><button class="btn btn-outline" type="button" onclick="loadActiveGroupContent()">รีเฟรชแชต</button></div><div id="groupChatTyping" class="group-chat-typing" aria-live="polite" hidden></div><div id="groupChatMessages" class="group-chat-messages" aria-live="polite" aria-label="ข้อความในแชทกลุ่ม"></div><form id="groupChatForm" class="group-inline-form group-chat-composer"><div class="group-chat-reply-preview" id="groupChatReplyPreview" hidden><div><strong id="groupChatReplyName">ตอบกลับ</strong><span id="groupChatReplyText"></span></div><button type="button" class="group-chat-reply-cancel" onclick="cancelGroupReply()" aria-label="ยกเลิกการตอบกลับ">×</button></div><input class="field" id="groupChatInput" maxlength="2000" autocomplete="off" placeholder="พิมพ์ข้อความถึงสมาชิก..."><input id="groupChatFileInput" type="file" hidden><button class="group-chat-attach-button" type="button" onclick="document.getElementById('groupChatFileInput').click()" aria-label="แนบไฟล์" title="แนบไฟล์"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 12.5 14 6a4 4 0 0 1 5.7 5.7l-8.5 8.5a6 6 0 0 1-8.5-8.5l9-9"/><path d="m8.5 15.5 8-8"/></svg></button><button class="btn btn-outline group-gif-button" type="button" onclick="openGifPicker()">GIF</button><button class="btn btn-primary" type="submit">ส่ง</button></form></div></section>
       <section class="group-tab-panel" id="groupTabTasks" hidden>
         <div class="panel">
           <div class="panel-header"><div><h3 class="panel-title">งานของกลุ่ม</h3><div class="muted">เพิ่มรายละเอียด กำหนดส่ง และมอบหมายงานให้สมาชิกได้</div></div></div>
@@ -2081,6 +2098,13 @@ togglePassword.addEventListener('click', function () {
   );
 });
 
+function toggleSidebarCollapse(force) {
+  const layout = document.getElementById('appLayout');
+  if (!layout) return;
+  const collapsed = typeof force === 'boolean' ? force : !layout.classList.contains('sidebar-collapsed');
+  layout.classList.toggle('sidebar-collapsed', collapsed);
+  try { localStorage.setItem('edureminder_sidebar_collapsed', collapsed ? '1' : '0'); } catch (_) {}
+}
 let currentUser = null;
 let tasks = [];
 let subjects = [];
@@ -3701,27 +3725,27 @@ async function loadActiveGroupContent() {
             ? `<div class="group-chat-file"><span class="group-chat-file-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M13 2v7h7M8 14h8M8 18h6"/></svg></span><div class="group-chat-file-info"><strong>${escapeHTML(fileData.name)}</strong><small>${(Number(fileData.size || 0) / (1024 * 1024)).toFixed(2)} MB</small></div><button type="button" class="group-chat-action" onclick="downloadGroupChatFileForMessage('${message.id}')">ดาวน์โหลด</button></div>`
           : gifUrl
             ? `<img class="group-chat-gif" src="${escapeHTML(gifUrl)}" alt="GIF ที่ส่งในแชต" loading="lazy">`
-            : escapeHTML(message.body).replace(/\\n/g, '<br>');
+            : escapeHTML(String(message.body || '')).replace(/\\n/g, '<br>');
       const readStatus = message.sender_id === currentUser.id
         ? `<small class="group-chat-read-status">อ่านแล้ว ${readCounts.get(message.id) || 0} คน</small>`
         : '';
       const mine = message.sender_id === currentUser.id;
       const isPlainText = !message.deleted_at && !fileData && !gifUrl;
-      const messageReactions = reactionsByMessage.get(message.id) || [];
-      const emojiChoices = ['👍','❤️','😂','😮','😢','🙏','😍','🥰','😘','😊','😁','🤣','😭','😡','🤔','🤗','👏','🙌','🫶','💪','🔥','🎉','✨','💯','✅','❌','⭐','🌟','💚','💙','💜','🤍','🖤','😎','🥳','😴','🤩','😅','😆','😉','🤝','🙏🏻','👀','💐','🌈','☀️','🍀','🎯'];
-      const emojiPicker = message.deleted_at ? '' : `<div class="group-chat-emoji-picker" aria-label="เลือกรีแอคชัน">${emojiChoices.map(emoji => {
-        const rows = messageReactions.filter(row => row.emoji === emoji);
-        const mineReaction = rows.some(row => row.user_id === currentUser.id);
-        return `<button type="button" class="${mineReaction ? 'active' : ''}" onclick="toggleGroupChatReaction('${message.id}','${emoji}')" aria-label="รีแอคชัน ${emoji}" title="${rows.length ? rows.length + ' คน' : emoji}">${emoji}</button>`;
-      }).join('')}</div>`;
-      const actions = message.deleted_at ? '' : `<div class="group-chat-context-menu" hidden onclick="event.stopPropagation()">
-        <button type="button" class="group-chat-action" onclick="startGroupReply('${message.id}');closeGroupMessageMenus()">↩ ตอบกลับ</button>
-        ${mine && isPlainText ? `<button type="button" class="group-chat-action" onclick="editGroupChatMessage('${message.id}');closeGroupMessageMenus()">✎ แก้ไขข้อความ</button>` : ''}
-        ${mine ? `<button type="button" class="group-chat-action danger" onclick="recallGroupChatMessage('${message.id}');closeGroupMessageMenus()">ยกเลิกข้อความ</button>` : ''}
-        <button type="button" class="group-chat-action danger" onclick="hideGroupChatMessage('${message.id}');closeGroupMessageMenus()">ลบข้อความจากแชทของคุณ</button>
-        ${emojiPicker}
-        <button type="button" class="group-chat-action" onclick="addCustomGroupChatReaction('${message.id}');closeGroupMessageMenus()">＋ เลือกอีโมจิอื่น</button>
-      </div>`;
+      const actions = message.deleted_at ? '' : \`<div class="group-chat-context-menu" hidden onclick="event.stopPropagation()">
+        <button type="button" class="group-chat-action" onclick="startGroupReply('\${message.id}');closeGroupMessageMenus()">↩ ตอบกลับ</button>
+        \${mine && isPlainText ? \`<button type="button" class="group-chat-action" onclick="editGroupChatMessage('\${message.id}');closeGroupMessageMenus()">✎ แก้ไขข้อความ</button>\` : ''}
+        \${mine ? \`<button type="button" class="group-chat-action danger" onclick="recallGroupChatMessage('\${message.id}');closeGroupMessageMenus()">ยกเลิกข้อความ</button>\` : ''}
+        <button type="button" class="group-chat-action danger" onclick="hideGroupChatMessage('\${message.id}');closeGroupMessageMenus()">ลบข้อความจากแชทของคุณ</button>
+        <div class="group-chat-emoji-picker" aria-label="รีแอคชันด่วน">\${['👍','❤️','😂','😮','😢','🙏'].map(emoji => \`<button type="button" onclick="toggleGroupChatReaction('\${message.id}','\${emoji}');closeGroupMessageMenus()" aria-label="รีแอคชัน \${emoji}">\${emoji}</button>\`).join('')}</div>
+        <button type="button" class="group-chat-action" onclick="addCustomGroupChatReaction('\${message.id}');closeGroupMessageMenus()">＋ เลือกอีโมจิอื่น</button>
+      </div>\`;
+      return \`<div class="group-chat-message \${mine ? 'mine' : ''}" data-message-id="\${message.id}" onpointerdown="startGroupMessagePress(event,this)" onpointerup="endGroupMessagePress()" onpointerleave="endGroupMessagePress()" onpointercancel="endGroupMessagePress()" oncontextmenu="openGroupMessageMenu(event,this)">
+        <small>\${escapeHTML(message.sender_name)} · \${new Date(message.created_at).toLocaleString('th-TH')}\${message.edited_at ? ' · แก้ไขแล้ว' : ''}</small>
+        \${replyMarkup}
+        \${content}
+        \${actions}
+        \${readStatus}
+      </div>\`;
       return `<div class="group-chat-message ${mine ? 'mine' : ''}" data-message-id="${message.id}" onpointerdown="startGroupMessagePress(event,this)" onpointerup="endGroupMessagePress()" onpointerleave="endGroupMessagePress()" onpointercancel="endGroupMessagePress()" oncontextmenu="openGroupMessageMenu(event,this)">
         <small>${escapeHTML(message.sender_name)} · ${new Date(message.created_at).toLocaleString('th-TH')}${message.edited_at ? ' · แก้ไขแล้ว' : ''}</small>
         ${replyMarkup}
