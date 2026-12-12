@@ -1014,9 +1014,20 @@ button {
 .group-chat-message{position:relative;touch-action:pan-y}
 .group-chat-context-menu{position:fixed;z-index:100000;top:0;left:0;min-width:210px;max-width:min(92vw,320px);max-height:min(70vh,520px);overflow-y:auto;padding:8px;background:var(--white);border:1px solid var(--border);border-radius:14px;box-shadow:0 12px 34px rgba(0,0,0,.22);display:flex;flex-direction:column;gap:2px}
 .group-chat-context-menu[hidden]{display:none!important}
+.group-chat-confirm-backdrop{position:fixed;inset:0;z-index:100200;background:rgba(20,32,25,.52);display:flex;align-items:center;justify-content:center;padding:18px}
+.group-chat-confirm-card{width:min(100%,360px);background:var(--white);border-radius:18px;padding:22px;box-shadow:0 18px 55px rgba(0,0,0,.28);text-align:center}
+.group-chat-confirm-icon{width:46px;height:46px;margin:0 auto 12px;border-radius:50%;display:grid;place-items:center;background:#fff0e8;color:#c65b2b}
+.group-chat-confirm-icon svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.group-chat-confirm-title{font-size:18px;font-weight:800;margin:0 0 7px;color:var(--text)}
+.group-chat-confirm-message{font-size:13px;line-height:1.6;color:var(--muted);margin:0 0 20px}
+.group-chat-confirm-actions{display:flex;gap:9px}
+.group-chat-confirm-actions button{flex:1;min-height:42px;border-radius:11px;font:inherit;font-weight:700;cursor:pointer}
+.group-chat-confirm-cancel{background:var(--white);border:1px solid var(--border);color:var(--text)}
+.group-chat-confirm-accept{background:var(--red);border:1px solid var(--red);color:#fff;box-shadow:0 4px 12px rgba(190,55,55,.25)}
+.group-chat-confirm-accept:hover{filter:brightness(.94);transform:translateY(-1px)}
+
 .group-chat-context-menu .group-chat-action{width:100%;display:flex;align-items:center;gap:10px}
 .group-chat-context-menu .group-chat-action svg{width:18px;height:18px;flex:0 0 18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.group-chat-menu-divider{height:1px;background:var(--border);margin:5px 4px}
 .group-chat-message.is-pinned:before{content:"ปักหมุดแล้ว";display:inline-block;font-size:10px;color:var(--green-dark);background:var(--green-light);border-radius:6px;padding:2px 7px;margin:0 0 5px}
 .group-chat-context-menu .group-chat-action.danger{color:var(--red)}
 .group-chat-emoji-picker{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;padding:7px 2px 2px;border-top:1px solid var(--border);margin-top:5px}
@@ -3751,7 +3762,6 @@ async function loadActiveGroupContent() {
         <button type="button" class="group-chat-action" onclick="togglePinGroupChatMessage('${message.id}')" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m16 3 5 5-4 1-4 4-1 5-2-2-4 4-1-1 4-4-2-2 5-1 4-4z"/></svg><span data-pin-label>ปักหมุด</span></button>
         <button type="button" class="group-chat-action" onclick="translateGroupChatMessage('${message.id}')" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h10M9 3v2m4 0c-.5 4-3 7-7 9m1-6c1 2 3 4 6 5M14 19l3-8 3 8m-5-3h4"/></svg>แปล</button>
         <button type="button" class="group-chat-action" onclick="announceGroupChatMessage('${message.id}')" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14V9a2 2 0 0 1 2-2h3l8-4v17l-8-4H6a2 2 0 0 1-2-2Z"/><path d="m9 16 1 5h4l-2-6M20 9l2-2m-2 9 2 2"/></svg>ประกาศ</button>
-        <div class="group-chat-menu-divider"></div>
         <button type="button" class="group-chat-action" onclick="startGroupReply('${message.id}');closeGroupMessageMenus()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-2"/></svg>ตอบกลับ</button>
         ${mine && isPlainText ? `<button type="button" class="group-chat-action" onclick="editGroupChatMessage('${message.id}');closeGroupMessageMenus()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 16-.8 4.8L8 20l11-11-4-4Z"/><path d="m13.5 6.5 4 4"/></svg>แก้ไขข้อความ</button>` : ''}
         ${mine ? `<button type="button" class="group-chat-action danger" onclick="recallGroupChatMessage('${message.id}');closeGroupMessageMenus()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6m4-6v6M6 7l1 14h10l1-14M9 7V4h6v3"/></svg>ยกเลิกข้อความ</button>` : ''}
@@ -4069,9 +4079,40 @@ function cancelGroupReply() {
   if (preview) preview.hidden = true;
 }
 
+function confirmGroupChatAction(message, confirmLabel) {
+  return new Promise(resolve => {
+    const backdrop = document.createElement('div');
+    backdrop.className = 'group-chat-confirm-backdrop';
+    backdrop.innerHTML = `<section class="group-chat-confirm-card" role="alertdialog" aria-modal="true" aria-labelledby="groupChatConfirmTitle">
+      <div class="group-chat-confirm-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 22 20H2L12 3Z"/><path d="M12 9v5m0 3h.01"/></svg></div>
+      <h3 class="group-chat-confirm-title" id="groupChatConfirmTitle">คุณแน่ใจหรือไม่?</h3>
+      <p class="group-chat-confirm-message">${message}</p>
+      <div class="group-chat-confirm-actions">
+        <button type="button" class="group-chat-confirm-cancel">ยกเลิก</button>
+        <button type="button" class="group-chat-confirm-accept">${confirmLabel}</button>
+      </div>
+    </section>`;
+    let settled = false;
+    const onKey = event => { if (event.key === 'Escape') finish(false); };
+    const finish = value => {
+      if (settled) return;
+      settled = true;
+      document.removeEventListener('keydown', onKey);
+      backdrop.remove();
+      resolve(value);
+    };
+    backdrop.querySelector('.group-chat-confirm-cancel').addEventListener('click', () => finish(false));
+    backdrop.querySelector('.group-chat-confirm-accept').addEventListener('click', () => finish(true));
+    backdrop.addEventListener('click', event => { if (event.target === backdrop) finish(false); });
+    document.addEventListener('keydown', onKey);
+    document.body.appendChild(backdrop);
+    backdrop.querySelector('.group-chat-confirm-accept').focus();
+  });
+}
+
 async function recallGroupChatMessage(messageId) {
   if (!activeStudyGroupId || !currentUser) return;
-  if (!confirm('ยกเลิกข้อความนี้ใช่หรือไม่? สมาชิกในกลุ่มจะเห็นว่าข้อความถูกยกเลิกแล้ว')) return;
+  if (!await confirmGroupChatAction('ข้อความนี้จะถูกยกเลิก และสมาชิกในกลุ่มจะเห็นว่าข้อความถูกยกเลิกแล้ว', 'ยืนยันยกเลิกข้อความ')) return;
   const { data, error } = await supabaseClient
     .from('study_group_messages')
     .update({ deleted_at: new Date().toISOString(), deleted_by: currentUser.id })
@@ -4103,7 +4144,7 @@ async function editGroupChatMessage(messageId) {
 
 async function hideGroupChatMessage(messageId) {
   if (!activeStudyGroupId || !currentUser) return;
-  if (!confirm('ลบข้อความนี้ออกจากหน้าจอแชทของคุณใช่ไหม? สมาชิกคนอื่นยังเห็นข้อความได้')) return;
+  if (!await confirmGroupChatAction('ข้อความนี้จะถูกลบออกจากหน้าจอแชทของคุณเท่านั้น สมาชิกคนอื่นยังเห็นข้อความได้', 'ยืนยันลบข้อความ')) return;
   const { error } = await supabaseClient.from('study_group_hidden_messages')
     .insert({ group_id: activeStudyGroupId, message_id: messageId, user_id: currentUser.id });
   if (error && error.code !== '23505') { showGroupsMessage('ลบข้อความไม่สำเร็จ: ' + error.message, true); return; }
