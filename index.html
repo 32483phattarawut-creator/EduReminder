@@ -3555,7 +3555,8 @@ async function loadActiveGroupContent() {
       supabaseClient.from('study_group_announcements').select('id,title,body,author_id,created_at').eq('group_id', groupId).order('created_at', { ascending: false }).limit(30),
       supabaseClient.from('study_group_messages').select('id,sender_id,sender_name,body,created_at,edited_at,reply_to_message_id,deleted_at,deleted_by').eq('group_id', groupId).order('created_at', { ascending: true }).limit(500)
     ]);
-    for (const result of [membersResult,tasksResult,announcementsResult,messagesResult]) if (result.error) throw result.error;
+    for (const result of [membersResult,tasksResult,announcementsResult]) if (result.error) throw result.error;
+    if (messagesResult.error) throw new Error('โหลดข้อความแชตไม่สำเร็จ: ' + messagesResult.error.message);
 
     const activeGroupRole = studyGroups.find(group => group.id === groupId)?.role;
     document.getElementById('groupMemberCount').textContent = (membersResult.data || []).length + ' คน';
@@ -3607,9 +3608,9 @@ async function loadActiveGroupContent() {
         : Promise.resolve({ data: [], error: null }),
       supabaseClient.from('study_group_hidden_messages').select('message_id').eq('group_id', groupId).eq('user_id', currentUser.id)
     ]);
-    if (reactionResult.error) throw reactionResult.error;
-    if (hiddenResult.error) throw hiddenResult.error;
-    const hiddenIds = new Set((hiddenResult.data || []).map(row => row.message_id));
+    if (reactionResult.error) console.warn('โหลด reaction ไม่สำเร็จ จะแสดงแชตโดยไม่แสดง reaction:', reactionResult.error);
+    if (hiddenResult.error) console.warn('โหลดรายการซ่อนข้อความไม่สำเร็จ จะแสดงข้อความตามปกติ:', hiddenResult.error);
+    const hiddenIds = new Set(hiddenResult.error ? [] : (hiddenResult.data || []).map(row => row.message_id));
     chatMessages = chatMessages.filter(message => !hiddenIds.has(message.id));
     activeGroupChatMessages = chatMessages;
     const imageUrlsByMessage = new Map();
@@ -3643,7 +3644,7 @@ async function loadActiveGroupContent() {
         .select('message_id,user_id')
         .eq('group_id', groupId)
         .in('message_id', messageIds);
-      if (readCountsError) throw readCountsError;
+      if (readCountsError) console.warn('โหลดสถานะอ่านข้อความไม่สำเร็จ:', readCountsError);
       const activeMemberIds = new Set((membersResult.data || []).map(member => member.user_id));
       myReadMessageIds = new Set((readRows || []).filter(row => row.user_id === currentUser.id).map(row => row.message_id));
       readCounts = (readRows || []).reduce((counts, row) => {
