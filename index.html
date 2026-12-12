@@ -106,7 +106,8 @@ button {
 .layout.sidebar-collapsed .sidebar-user{justify-content:center;width:100%;padding:9px 0}
 .layout.sidebar-collapsed .nav-btn{justify-content:center;padding:12px 0;gap:0}
 .layout.sidebar-collapsed .nav-icon{width:21px;height:21px}
-.layout.sidebar-collapsed .sidebar-collapse-toggle{margin:0 0 12px}
+.layout.sidebar-collapsed .sidebar-collapse-toggle{align-self:flex-end;margin:0 0 12px auto}
+.layout.sidebar-collapsed .sidebar-collapse-toggle svg{transform:scaleX(-1)}
 @media(max-width:700px){.layout.sidebar-collapsed .sidebar{width:62px;padding:14px 7px}.layout.sidebar-collapsed .main{margin-left:62px;width:calc(100% - 62px)}}
  /* SIDEBAR */
 .sidebar {
@@ -2103,6 +2104,12 @@ function toggleSidebarCollapse(force) {
   if (!layout) return;
   const collapsed = typeof force === 'boolean' ? force : !layout.classList.contains('sidebar-collapsed');
   layout.classList.toggle('sidebar-collapsed', collapsed);
+  const toggle = document.querySelector('.sidebar-collapse-toggle');
+  if (toggle) {
+    const label = collapsed ? 'ขยายแถบเมนู' : 'ย่อแถบเมนู';
+    toggle.setAttribute('aria-label', label);
+    toggle.setAttribute('title', label);
+  }
   try { localStorage.setItem('edureminder_sidebar_collapsed', collapsed ? '1' : '0'); } catch (_) {}
 }
 let currentUser = null;
