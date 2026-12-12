@@ -1021,8 +1021,9 @@ button {
 .group-chat-emoji-picker button:hover{background:var(--green-light)}
 .group-chat-attach-button{width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;border:1px solid var(--border);border-radius:11px;background:var(--white);color:var(--green-dark);padding:0}
 .group-chat-attach-button:hover{background:var(--green-light);border-color:var(--green)}
-.group-chat-composer{flex-wrap:wrap}
-.group-chat-composer>.field{flex:1;min-width:180px}
+.group-chat-composer{flex-wrap:wrap;min-width:0}
+.group-chat-composer>.field{flex:1 1 220px;min-width:0;width:auto}
+.group-chat-composer>.group-chat-attach-button{width:auto;min-width:max-content;height:42px;flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 12px;white-space:nowrap;overflow:visible}
 .group-chat-reply-preview[hidden]{display:none!important}
 
 .group-task-form{padding:14px;border:1px solid var(--border);border-radius:12px;background:var(--bg);margin-bottom:18px}
@@ -3661,8 +3662,8 @@ async function loadActiveGroupContent() {
     await Promise.all(chatMessages.map(async message => {
       const file = getGroupMessageFileData(message.body);
       if (!file) return;
-      const imageByMime = /^image\\//i.test(file.type || '');
-      const imageByName = /\\.(png|jpe?g|gif|webp|avif|heic|heif|bmp)$/i.test(file.name || '');
+      const imageByMime = /^image\//i.test(file.type || '');
+      const imageByName = /\.(png|jpe?g|gif|webp|avif|heic|heif|bmp)$/i.test(file.name || '');
       if (!imageByMime && !imageByName) return;
       if (!file.path.startsWith(groupId + '/')) return;
       const { data, error } = await supabaseClient.storage.from('group-chat-files').createSignedUrl(file.path, 3600);
@@ -3736,7 +3737,7 @@ async function loadActiveGroupContent() {
             ? `<div class="group-chat-file"><span class="group-chat-file-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M13 2v7h7M8 14h8M8 18h6"/></svg></span><div class="group-chat-file-info"><strong>${escapeHTML(fileData.name)}</strong><small>${(Number(fileData.size || 0) / (1024 * 1024)).toFixed(2)} MB</small></div><button type="button" class="group-chat-action" onclick="downloadGroupChatFileForMessage('${message.id}')">ดาวน์โหลด</button></div>`
           : gifUrl
             ? `<img class="group-chat-gif" src="${escapeHTML(gifUrl)}" alt="GIF ที่ส่งในแชต" loading="lazy">`
-            : escapeHTML(String(message.body || '')).replace(/\\n/g, '<br>');
+            : escapeHTML(String(message.body || '')).replace(/\n/g, '<br>');
       const readStatus = message.sender_id === currentUser.id
         ? `<small class="group-chat-read-status">อ่านแล้ว ${readCounts.get(message.id) || 0} คน</small>`
         : '';
