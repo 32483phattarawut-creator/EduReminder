@@ -3740,8 +3740,9 @@ async function loadActiveGroupContent() {
       const replyTarget = message.reply_to_message_id
         ? chatMessages.find(item => item.id === message.reply_to_message_id)
         : null;
+      const replyFileData = replyTarget ? getGroupMessageFileData(replyTarget.body) : null;
       const replyMarkup = replyTarget
-        ? `<div class="group-chat-reply-quote"><strong>ตอบกลับ ${escapeHTML(replyTarget.sender_name)}</strong><span>${escapeHTML(replyTarget.deleted_at ? 'ข้อความถูกยกเลิกแล้ว' : getGroupMessageGifUrl(replyTarget.body) ? 'GIF' : (replyTarget.body || '').slice(0, 120))}</span></div>`
+        ? `<div class="group-chat-reply-quote"><strong>ตอบกลับ ${escapeHTML(replyTarget.sender_name)}</strong><span>${escapeHTML(replyTarget.deleted_at ? 'ข้อความถูกยกเลิกแล้ว' : replyFileData ? 'ไฟล์: ' + replyFileData.name : getGroupMessageGifUrl(replyTarget.body) ? 'GIF' : (replyTarget.body || '').slice(0, 120))}</span></div>`
         : '';
       const content = message.deleted_at
         ? '<div class="group-chat-recalled">ข้อความนี้ถูกยกเลิกแล้ว</div>'
@@ -4068,7 +4069,10 @@ function startGroupReply(messageId) {
   replyingToGroupMessage = original;
   const preview = document.getElementById('groupChatReplyPreview');
   document.getElementById('groupChatReplyName').textContent = 'ตอบกลับ ' + (original.sender_name || 'สมาชิก');
-  document.getElementById('groupChatReplyText').textContent = getGroupMessageGifUrl(original.body) ? 'GIF' : (original.body || '').slice(0, 120);
+  const replyFileData = getGroupMessageFileData(original.body);
+  document.getElementById('groupChatReplyText').textContent = replyFileData
+    ? 'ไฟล์: ' + replyFileData.name
+    : getGroupMessageGifUrl(original.body) ? 'GIF' : (original.body || '').slice(0, 120);
   preview.hidden = false;
   document.getElementById('groupChatInput').focus();
 }
